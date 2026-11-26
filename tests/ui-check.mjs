@@ -25,7 +25,13 @@ const q = selector => d.querySelector(selector);
 const fill = (selector, value, event = 'input') => { const input = q(selector); assert.ok(input, selector); input.value = value; input.dispatchEvent(new w.Event(event, { bubbles: true })); return input; };
 const click = selector => { assert.ok(q(selector), selector); q(selector).click(); };
 const check = (name, callback) => { callback(); checks.push(name); console.log('PASS ' + name); };
-check('inicialização: matriz, radar e duas barras', () => { assert.equal(d.querySelectorAll('#matrix tbody tr').length, 3); assert.equal(d.querySelectorAll('.chart-container svg').length, 3); });
+check('inicialização: matriz, radar sem rodapé e duas barras com legenda', () => {
+  assert.equal(d.querySelectorAll('#matrix tbody tr').length, 3);
+  assert.equal(d.querySelectorAll('.chart-container svg').length, 3);
+  assert.equal(q('#radar-omitted, .radar-note'), null);
+  assert.equal(d.querySelectorAll('.bar-class-legend').length, 2);
+  assert.match(q('.no-data-legend').textContent, /S\.I\. = sem informação/);
+});
 check('edição atualiza SVG imediatamente e preserva cor 8 comercial / 2 pesquisa', () => {
   fill('[data-g="g0"][data-d="d0"]', '8'); const color = q('[data-g="g0"][data-d="d0"]').parentElement.style.background;
   assert.match(q('#bar-chart-0').innerHTML, /Mosaico \| Nota 8 \| R/);
@@ -42,7 +48,10 @@ check('edição na pesquisa converte uma vez e volta corretamente ao comercial',
   fill('[data-g="g0"][data-d="d0"]', '3'); click('[data-scale="commercial"]'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '7');
 });
 check('célula vazia mantém ausência, sem barra zero', () => {
-  fill('[data-g="g0"][data-d="d0"]', ''); assert.match(q('#bar-chart-0').innerHTML, /Sem dado/); assert.ok(!q('#bar-chart-0').innerHTML.includes('Mosaico | Nota 0'));
+  const cell = fill('[data-g="g0"][data-d="d0"]', '');
+  assert.match(cell.title, /S\.I\./);
+  assert.match(q('#bar-chart-0').innerHTML, />S\.I\.<\/text>/);
+  assert.ok(!q('#bar-chart-0').innerHTML.includes('Mosaico | Nota 0'));
   fill('[data-g="g0"][data-d="d0"]', '8');
 });
 check('tema Biotrigo troca os gráficos sem trocar a cor do heatmap', () => {
@@ -106,7 +115,7 @@ check('botão de doenças filtra as duas barras, preserva matriz e radar e trata
 });
 check('atalho somente com nota usa os materiais das barras e sobrevive à recarga', () => {
   click('#bar-diseases-noted'); assert.equal(q('[data-bar-disease="d8"]').checked, false); assert.equal(q('[data-bar-disease="d9"]').checked, true);
-  assert.ok(!q('#bar-chart-0').innerHTML.includes('Brusone F.')); assert.ok(!q('#bar-chart-1').innerHTML.includes('Sem dado'));
+  assert.ok(!q('#bar-chart-0').innerHTML.includes('Brusone F.')); assert.doesNotMatch(q('#bar-chart-1').innerHTML, />S\.I\.<\/text>/);
   w.dispatchEvent(new w.Event('pagehide')); const saved = w.localStorage.getItem(C.STORAGE_KEY), previous = w;
   w = makeWindow(saved); d = w.document; previous.happyDOM.abort();
   assert.match(q('#bars-disease-count').textContent, /9 de 10/); assert.ok(!q('#bar-chart-1').innerHTML.includes('Brusone F.'));

@@ -22,7 +22,7 @@
   const convert = (value, scale) => value == null ? null : scale === 'research' ? 10 - value : value;
   const toDisplay = convert;
   const toCommercial = convert;
-  const classification = value => value == null ? 'Sem dado' : CLASSES[value - 1];
+  const classification = value => value == null ? 'S.I.' : CLASSES[value - 1];
   const heatColor = value => value == null ? '#EDF0F2' : HEAT[value - 1];
   const scaleName = scale => scale === 'research' ? 'Pesquisa' : 'Comercial';
   const direction = scale => scale === 'research' ? 'Menor nota = maior resistência' : 'Maior nota = maior resistência';

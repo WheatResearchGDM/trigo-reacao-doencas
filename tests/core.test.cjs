@@ -131,13 +131,23 @@ test('gráficos escapam nomes como texto e mantêm identidade durante seleção 
   assert.deepEqual(Charts.styleFor(s.genotypes[1], C.THEMES.blue), before);
   const svg = Charts.radar(s).svg; assert.ok(svg.includes('&lt;img')); assert.ok(!svg.includes('<img'));
 });
-test('gráficos incluem títulos, fundos opacos, escala, classes, ausências e sentidos corretos', () => {
-  const s = C.createState(); s.scale = 'research'; s.theme = 'biotrigo';
-  const radar = Charts.radar(s).svg, bars = Charts.bars(s, 'g1');
-  assert.ok(radar.includes('fill="#FBF8EF"')); assert.ok(radar.includes('em direção ao centro'));
-  assert.ok(bars.includes('Sem dado')); assert.ok(bars.includes('Menor nota = maior resistência')); assert.ok(bars.includes('EXEMPLO HORIZONTE'));
-  assert.ok(bars.indexOf('>AR</text>') < bars.indexOf('>AS</text>'));
-  assert.ok(bars.includes('Nota 2 | MR/R') === false); // pesquisa 2 é R, nunca MR/R
+test('barras têm legenda completa e S.I.; radar não tem rodapé', () => {
+  const s = C.createState(); s.theme = 'biotrigo';
+  for (const scale of ['commercial', 'research']) {
+    s.scale = scale;
+    const radar = Charts.radar(s).svg, bars = Charts.bars(s, 'g1');
+    assert.match(radar, /fill="#FBF8EF"/);
+    assert.doesNotMatch(radar, /em direção (ao centro|à borda)|Sem nota em todos|Todas as doenças selecionadas|bar-class-legend/);
+    assert.doesNotMatch(radar, />Escala (Pesquisa|Comercial) ·/);
+    assert.doesNotMatch(bars, />Escala (Pesquisa|Comercial) ·/);
+    assert.match(bars, />S\.I\.<\/text>/);
+    const legend = bars.match(/<text [^>]*class="bar-class-legend"[^>]*>(.*?)<\/text>/)[1];
+    C.CLASSES.forEach((code, i) => assert.ok(legend.includes(`${code} - ${C.CLASS_NAMES[i].toLowerCase()}`)));
+    assert.match(legend, /S\.I\. = sem informação/);
+    assert.match(bars, /EXEMPLO HORIZONTE/);
+    assert.equal(bars.indexOf('>AR</text>') < bars.indexOf('>AS</text>'), scale === 'research');
+    if (scale === 'research') assert.doesNotMatch(bars, /Nota 2 \| MR\/R/);
+  }
 });
 test('Excel real exporta ordem manual, aba de escala, nove cores e validação inteira', async () => {
   const s = C.createState(); C.moveGenotype(s, 'g2', -1); s.scale = 'research';

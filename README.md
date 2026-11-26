@@ -41,7 +41,7 @@ A base interna usa exclusivamente a escala comercial. A conversão é **Pesquisa
 
 **Comercial 8 e pesquisa 2 têm a mesma classe R e exatamente a mesma cor.** O heatmap usa nove tons suaves, do vermelho ao amarelo e ao verde. Células vazias permanecem vazias em qualquer escala. Tema e escala não alteram o significado biológico das cores.
 
-Os comprimentos das barras e os raios do radar representam a **nota da escala ativa**. Portanto, na pesquisa, maior resistência fica mais perto do centro do radar e em barras mais curtas. A direção está indicada nos gráficos e nas exportações.
+Os comprimentos das barras e os raios do radar representam a **nota da escala ativa**. Portanto, na pesquisa, maior resistência fica mais perto do centro do radar e em barras mais curtas. A direção aparece junto ao seletor de escala.
 
 ## Comparar materiais e configurar doenças
 
@@ -87,7 +87,7 @@ Fórmulas do Excel não são executadas nem aceitas como notas, mesmo com result
 
 ## Gráficos e backup
 
-- **SVG:** arquivo vetorial individual com título, escala, legenda e fundo opaco. Pode ser redimensionado para apresentações sem perda de nitidez.
+- **SVG:** arquivo vetorial individual com título e fundo opaco. As barras incluem a legenda das classes e de **S.I.** (sem informação), e a teia inclui a legenda dos genótipos. Pode ser redimensionado para apresentações sem perda de nitidez.
 - **PNG:** arquivo individual com pelo menos 3.000 pixels de largura, fundo branco no tema azul e creme no Biotrigo. Seletores e botões não aparecem na imagem.
 - **Backup → Baixar backup JSON:** inclui todos os genótipos, notas, tipos, IDs, doenças (inclusive desativadas), ordens, tema, escala, seleções e estado da comparação.
 - **Restaurar backup JSON:** valida o arquivo e solicita confirmação antes de substituir a sessão.

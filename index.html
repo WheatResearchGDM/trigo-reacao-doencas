@@ -7,14 +7,14 @@
   <meta name="color-scheme" content="light">
   <title>Reação a doenças · Wheat Research</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261126-3">
+  <link rel="stylesheet" href="styles.css?v=20261126-4">
   <link rel="preload" href="vendor/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script defer src="vendor/exceljs-4.4.0.min.js"></script>
   <script defer src="vendor/fonts/montserrat.js"></script>
-  <script defer src="core.js?v=20261126-3"></script>
-  <script defer src="charts.js?v=20261126-3"></script>
+  <script defer src="core.js?v=20261126-4"></script>
+  <script defer src="charts.js?v=20261126-4"></script>
   <script defer src="excel.js"></script>
-  <script defer src="app.js?v=20261126-3"></script>
+  <script defer src="app.js?v=20261126-4"></script>
 </head>
 <body>
   <a class="skip-link" href="#matrix-section">Ir para a matriz de notas</a>
@@ -36,7 +36,7 @@
     <div class="overview"><div class="overview-stats" id="stats"></div><span id="example-banner" class="example-badge">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span></div>
     <section class="card radar-card" aria-labelledby="radar-heading">
       <div class="card-heading"><div><p class="eyebrow">PERFIL DE RESISTÊNCIA</p><h2 id="radar-heading">Comparação de genótipos</h2></div><div class="action-group"><button class="button subtle" id="radar-config-btn">Ordenar vértices</button><button class="button export" data-export="radar" data-format="svg" title="Exportar radar em SVG">SVG</button><button class="button export" data-export="radar" data-format="png" title="Exportar radar em PNG de alta resolução">PNG</button></div></div>
-      <div class="radar-layout"><aside class="radar-sidebar"><label for="radar-search" class="field-label">Genótipos no radar <span id="radar-count" class="count-tag"></span></label><input id="radar-search" type="search" placeholder="Buscar genótipo…" autocomplete="off"><div id="radar-choices" class="radar-choices"></div><p class="helper">Selecione de 1 a 3 materiais.<br>A identidade visual acompanha o genótipo.</p><div class="radar-note"><strong id="radar-scale-name"></strong><p id="radar-direction"></p><span>Somente doenças com notas em todos os materiais selecionados.</span></div></aside><div class="radar-visual"><div id="radar-chart" class="chart-container"></div><p id="radar-omitted" class="chart-footnote"></p></div></div>
+      <div class="radar-layout"><aside class="radar-sidebar"><label for="radar-search" class="field-label">Genótipos no radar <span id="radar-count" class="count-tag"></span></label><input id="radar-search" type="search" placeholder="Buscar genótipo…" autocomplete="off"><div id="radar-choices" class="radar-choices"></div><p class="helper">Selecione de 1 a 3 materiais.<br>A identidade visual acompanha o genótipo.</p></aside><div class="radar-visual"><div id="radar-chart" class="chart-container"></div></div></div>
     </section>
     <div class="section-heading"><div><p class="eyebrow">LEITURA POR MATERIAL</p><h2>Notas por doença</h2><p id="bars-disease-count" class="helper" aria-live="polite"></p></div><div class="bars-heading-actions"><button id="bar-diseases-btn" class="button" aria-haspopup="dialog">Escolher e ordenar doenças</button><label class="switch-label"><input id="compare" type="checkbox" role="switch"><span class="switch-track"></span>Comparar dois genótipos</label></div></div>
     <section id="bars-section" class="bars-layout" aria-label="Gráficos de barras">
@@ -46,7 +46,7 @@
     <section id="matrix-section" class="card matrix-card" aria-labelledby="matrix-heading"><div class="card-heading"><div><p class="eyebrow">BASE DE AVALIAÇÕES</p><h2 id="matrix-heading">Matriz de resistência</h2><p class="helper">Edite uma nota para atualizar os gráficos. Cole blocos do Excel diretamente nas células.</p></div><div class="action-group"><button id="diseases-btn" class="button">Gerenciar doenças</button><button id="add-genotype-btn" class="button primary">+ Incluir genótipo</button></div></div>
       <div class="matrix-tools"><div class="matrix-search"><label for="matrix-search" class="sr-only">Pesquisar genótipos na matriz</label><input id="matrix-search" type="search" placeholder="Pesquisar genótipos…" autocomplete="off"></div><span class="order-label">Ordem manual <span class="muted">· Use as setas em cada linha</span></span><span id="matrix-count" class="muted"></span></div>
       <div id="cell-error" class="alert danger" role="alert" hidden></div><div id="matrix-scroll" class="matrix-scroll" tabindex="0" role="region" aria-label="Matriz editável; role horizontalmente para ver todas as doenças"><table id="matrix"></table></div>
-      <div class="matrix-footer"><div><strong>Resistência biológica</strong><span class="helper">A cor mantém o significado nas duas escalas.</span></div><div id="heat-legend" class="heat-legend"></div><div class="no-data-legend"><span></span> Sem dado</div></div>
+      <div class="matrix-footer"><div><strong>Resistência biológica</strong><span class="helper">A cor mantém o significado nas duas escalas.</span></div><div id="heat-legend" class="heat-legend"></div><div class="no-data-legend"><span></span> S.I. = sem informação</div></div>
     </section>
     <footer class="page-footer"><span>WHEAT RESEARCH <span class="separator">/</span> Notas de reação a doenças</span><span>Dados salvos apenas neste navegador. Faça backups periódicos.</span></footer>
   </main>

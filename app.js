@@ -58,8 +58,6 @@
       const selected = state.radarIds.includes(g.id), style = Charts.styleFor(g, C.THEMES[state.theme]);
       return `<label class="radar-choice ${selected ? 'selected' : ''}"><input type="checkbox" data-radar-id="${esc(g.id)}" ${selected ? 'checked' : ''}><span class="series-symbol" style="color:${style.color}" aria-hidden="true">${['●', '◉', '○'][g.style % 3]}</span><span><strong>${esc(g.name)}</strong><small>${g.example ? 'Exemplo fictício' : g.kind ? esc(g.kind) : 'Material cadastrado'}</small></span></label>`;
     }).join('') : '<p class="helper">Nenhum genótipo encontrado.</p>';
-    $('#radar-scale-name').textContent = 'Escala ' + C.scaleName(state.scale);
-    $('#radar-direction').textContent = C.direction(state.scale) + '.';
   }
   function renderPicker(index) {
     const genotype = state.genotypes.find(g => g.id === state.barIds[index]);
@@ -73,7 +71,6 @@
   function renderCharts() {
     const result = Charts.radar(state);
     $('#radar-chart').innerHTML = result.svg || `<div class="empty-chart"><strong>Dados insuficientes para o radar</strong><p>${esc(result.reason)}</p></div>`;
-    $('#radar-omitted').textContent = result.svg ? '' : result.omitted.length ? 'Omitidas por ausência de nota: ' + result.omitted.map(d => d.name).join(', ') + '.' : '';
     $$('[data-export="radar"]').forEach(button => { button.disabled = !result.svg; });
     $('#bars-section').classList.toggle('comparing', state.compare);
     $('#second-bar').hidden = !state.compare;
@@ -94,7 +91,7 @@
     $('#matrix').style.minWidth = (395 + diseases.length * 95) + 'px';
     $('#matrix').innerHTML = `<caption class="sr-only">Matriz de notas na escala ${C.scaleName(state.scale)}. ${C.direction(state.scale)}. Ordem manual dos genótipos.</caption><thead><tr><th scope="col">GENÓTIPO</th>${diseases.map(d => `<th scope="col">${esc(d.name)}</th>`).join('')}<th scope="col" class="actions-heading">AÇÕES</th></tr></thead><tbody>${genotypes.length ? genotypes.map((g, row) => `<tr data-row-id="${esc(g.id)}"><th scope="row"><span class="genotype-cell-name">${esc(g.name)}</span><span class="genotype-cell-kind">${g.kind ? g.kind === 'cultivar' ? 'Cultivar' : 'Linhagem' : 'Tipo não informado'}${g.example ? ' · exemplo fictício' : ''}</span></th>${diseases.map(d => {
       const note = C.getNote(g, d.id), shown = C.toDisplay(note, state.scale);
-      const title = `${g.name} · ${d.name} · ${note === null ? 'Sem dado' : `Nota ${shown} · ${C.classification(note)}`} · ${C.scaleName(state.scale)}`;
+      const title = `${g.name} · ${d.name} · ${note === null ? C.classification(note) : `Nota ${shown} · ${C.classification(note)}`} · ${C.scaleName(state.scale)}`;
       return `<td class="note-cell" style="background:${C.heatColor(note)}"><input class="note-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-g="${esc(g.id)}" data-d="${esc(d.id)}" value="${shown ?? ''}" placeholder="—" aria-label="${esc(g.name + ', ' + d.name + ', escala ' + C.scaleName(state.scale))}" title="${esc(title)}"></td>`;
     }).join('')}<td><div class="row-actions"><button class="icon-button" data-move="-1" data-genotype="${esc(g.id)}" ${row === 0 ? 'disabled' : ''} title="Subir ${esc(g.name)} uma posição visível" aria-label="Subir ${esc(g.name)}">↑</button><button class="icon-button" data-move="1" data-genotype="${esc(g.id)}" ${row === genotypes.length - 1 ? 'disabled' : ''} title="Descer ${esc(g.name)} uma posição visível" aria-label="Descer ${esc(g.name)}">↓</button><button class="icon-button" data-edit="${esc(g.id)}" title="Editar ${esc(g.name)}" aria-label="Editar ${esc(g.name)}">${icons.edit}</button><button class="icon-button delete" data-delete="${esc(g.id)}" title="Excluir ${esc(g.name)}" aria-label="Excluir ${esc(g.name)}">${icons.delete}</button></div></td></tr>`).join('') : `<tr><td class="empty-row" colspan="${diseases.length + 2}">Nenhum genótipo encontrado. Inclua um material ou ajuste a busca.</td></tr>`}</tbody>`;
     $('#cell-error').hidden = true;
@@ -227,7 +224,7 @@
     input.removeAttribute('aria-describedby');
     g.notes[d.id] = C.toCommercial(result.value, state.scale);
     input.parentElement.style.background = C.heatColor(g.notes[d.id]);
-    input.title = `${g.name} · ${d.name} · ${result.value === null ? 'Sem dado' : `Nota ${result.value} · ${C.classification(g.notes[d.id])}`} · ${C.scaleName(state.scale)}`;
+    input.title = `${g.name} · ${d.name} · ${result.value === null ? C.classification(null) : `Nota ${result.value} · ${C.classification(g.notes[d.id])}`} · ${C.scaleName(state.scale)}`;
     if (!$('#matrix .invalid')) $('#cell-error').hidden = true;
     changed(false);
   }
