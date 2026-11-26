@@ -6,7 +6,7 @@ Verificação realizada em 26/11/2026. Node.js 24.22.3 no Windows.
 
 Comando: `node --test tests/core.test.cjs`.
 
-**32 testes passaram, sem falhas.** Incluem arquivos `.xlsx` reais gerados e lidos novamente pela biblioteca incluída.
+**33 testes passaram, sem falhas.** Incluem arquivos `.xlsx` reais gerados e lidos novamente pela biblioteca incluída.
 
 | Grupo | Casos verificados |
 | --- | --- |
@@ -28,7 +28,7 @@ Comando: `node --test tests/core.test.cjs`.
 
 Todos os scripts passaram em `node --check`. O servidor local retornou HTTP 200 para a aplicação.
 
-Também passaram **20 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. Incluem o novo botão de doenças, os atalhos de seleção, atualização simultânea das duas barras, preservação da matriz/radar, persistência após recarga e fonte disponível nas exportações. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
+Também passaram **21 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. Incluem o botão de doenças, os atalhos de seleção, atualização simultânea das duas barras, preservação da matriz/radar, persistência após recarga, fonte disponível nas exportações e importação com GID oculto na interface. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
 
 Os testes de domínio adicionais verificam migração dos backups antigos, seleção vazia, IDs inválidos, ordem das doenças, renomeação, desativação/reativação sem perda de notas, filtro com um ou dois materiais e inclusão exata dos três arquivos Montserrat nas exportações SVG.
 

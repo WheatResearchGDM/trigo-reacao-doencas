@@ -161,5 +161,28 @@ check('nova doença entra no fim das ordens sem invalidar o backup', () => {
   const added = state.diseases.at(-1); assert.equal(added.name, 'Doença de teste');
   assert.equal(state.barOrder.at(-1), added.id); assert.equal(state.radarOrder.at(-1), added.id); assert.ok(state.barIncluded.includes(added.id));
 });
+const previous = w;
+w = makeWindow(JSON.stringify(C.createState()));
+d = w.document;
+await previous.happyDOM.abort();
+w.WheatExcel.readWorkbook = async () => ({
+  rows: [['Genótipo', 'GID', 'Mosaico'], ['MATERIAL TESTE', '000123456', 8]],
+  detected: 'Comercial'
+});
+const file = new w.File(['xlsx'], 'teste.xlsx');
+Object.defineProperty(q('#excel-file'), 'files', { value: [file] });
+q('#excel-file').dispatchEvent(new w.Event('change', { bubbles: true }));
+await new Promise(resolve => setImmediate(resolve));
+check('prévia de importação e matriz ocultam o GID, que fica salvo no navegador', () => {
+  fill('#import-scale', 'commercial', 'change');
+  assert.deepEqual([...d.querySelectorAll('#import-report th')].map(th => th.textContent), ['Genótipo', 'Mosaico']);
+  assert.doesNotMatch(q('#import-report').textContent, /000123456/);
+  assert.equal(q('#confirm-import').disabled, false);
+  click('#confirm-import');
+  assert.match(q('#matrix').textContent, /MATERIAL TESTE/);
+  assert.doesNotMatch(q('#matrix').textContent, /GID|000123456/);
+  w.dispatchEvent(new w.Event('pagehide'));
+  assert.equal(JSON.parse(w.localStorage.getItem(C.STORAGE_KEY)).genotypes.at(-1).gid, '000123456');
+});
 await w.happyDOM.abort();
 console.log(JSON.stringify({ checks: checks.length, result: 'passed', engine: 'Happy DOM 20.8.4; simulated DOM, not visual browser QA' }));

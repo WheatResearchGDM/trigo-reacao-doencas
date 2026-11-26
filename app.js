@@ -178,10 +178,11 @@
     $('#clear-empty-label').hidden = mode !== 'merge'; $('#replace-confirm-label').hidden = mode !== 'replace';
     $('#valid-only-label').hidden = !report.errors.length || report.structuralError;
     const header = pendingImport.rows[0] || [], sample = pendingImport.rows.slice(1, 16);
+    const previewColumns = header.map((name, index) => ({ name, index })).filter(column => !report.gidColumns.includes(column.index));
     let html = `<p class="import-summary">${report.records.length} registro(s) válido(s) · ${report.errors.length} erro(s)</p>`;
     html += report.warnings.map(warning => `<p class="alert">${esc(warning)}</p>`).join('');
     if (report.errors.length) html += `<details open><summary class="danger-text">Erros de validação — revise linha, coluna e valor</summary><div class="preview-scroll"><table class="preview-table error-table"><thead><tr><th>Linha</th><th>Coluna</th><th>Valor</th><th>Motivo</th></tr></thead><tbody>${report.errors.map(error => `<tr><td>${error.row}</td><td>${esc(error.column)}</td><td>${esc(error.value)}</td><td>${esc(error.reason)}</td></tr>`).join('')}</tbody></table></div></details>`;
-    html += `<p class="helper" style="margin-top:16px">Prévia do arquivo original · primeiras ${sample.length} linhas · valores na escala de origem ${scale ? C.scaleName(scale) : '(a confirmar)'}</p><div class="preview-scroll"><table class="preview-table"><thead><tr>${header.map(value => `<th>${esc(rawText(value))}</th>`).join('')}</tr></thead><tbody>${sample.map(row => `<tr>${header.map((_, i) => `<td>${esc(rawText(row[i])) || '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    html += `<p class="helper" style="margin-top:16px">Prévia do arquivo original · primeiras ${sample.length} linhas · valores na escala de origem ${scale ? C.scaleName(scale) : '(a confirmar)'}</p><div class="preview-scroll"><table class="preview-table"><thead><tr>${previewColumns.map(({ name }) => `<th>${esc(rawText(name))}</th>`).join('')}</tr></thead><tbody>${sample.map(row => `<tr>${previewColumns.map(({ index }) => `<td>${esc(rawText(row[index])) || '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     $('#import-report').innerHTML = html;
     $('#confirm-import').disabled = !scale || report.structuralError || !report.records.length || (report.errors.length > 0 && !$('#valid-only').checked) || (mode === 'replace' && !$('#replace-confirm').checked);
   }

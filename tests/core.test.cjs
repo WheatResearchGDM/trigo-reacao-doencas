@@ -153,26 +153,46 @@ test('Excel real exporta ordem manual, aba de escala, nove cores e validação i
   const s = C.createState(); C.moveGenotype(s, 'g2', -1); s.scale = 'research';
   const wb = await X.createWorkbook(s), sheet = wb.getWorksheet('Notas');
   assert.equal(sheet.getCell('A3').value, 'EXEMPLO VALE');
-  assert.equal(sheet.getCell('E2').value, 2); assert.equal(wb.getWorksheet('Instruções').getCell('B2').value, 'Pesquisa');
-  assert.equal(sheet.dataValidations.model['B2:B501'].type, 'whole');
-  assert.equal(sheet.getCell('E2').fill.fgColor.argb, 'FF' + C.HEAT[7].slice(1));
+  assert.equal(sheet.getCell('F2').value, 2); assert.equal(wb.getWorksheet('Instruções').getCell('B2').value, 'Pesquisa');
+  assert.equal(sheet.dataValidations.model['C2:C501'].type, 'whole');
+  assert.equal(sheet.dataValidations.model['B2:B501'], undefined);
+  assert.equal(sheet.getCell('F2').fill.fgColor.argb, 'FF' + C.HEAT[7].slice(1));
 });
-test('roundtrip XLSX nas duas escalas preserva o significado de todas as notas e os vazios', async () => {
+test('roundtrip XLSX nas duas escalas preserva notas, vazios e GID com zeros à esquerda', async () => {
   for (const scale of ['commercial', 'research']) {
     const source = C.createState(); source.scale = scale; source.genotypes.reverse();
+    source.genotypes[0].gid = '000123';
     const workbook = await X.createWorkbook(source), bytes = await workbook.xlsx.writeBuffer(), read = await X.readWorkbook(bytes);
     assert.equal(read.detected, C.scaleName(scale));
     const target = C.createState(), report = C.validateImport(target, read.rows, scale);
     assert.equal(report.errors.length, 0); C.applyImport(target, report, { mode: 'replace', replaceConfirmed: true });
-    assert.deepEqual(target.genotypes.map(g => ({ name: g.name, notes: g.notes })), source.genotypes.map(g => ({ name: g.name, notes: g.notes })));
+    const data = ({ name, notes, gid }) => ({ name, notes, gid });
+    assert.deepEqual(target.genotypes.map(data), source.genotypes.map(data));
   }
 });
 test('template real contém doenças na ordem atual, validação, nomes e notas vazias', async () => {
   const s = C.createState(); s.diseases.reverse(); s.diseases[0].active = false;
   const wb = await X.createWorkbook(s, true), sheet = wb.getWorksheet('Notas');
-  assert.equal(sheet.getCell('B1').value, 'Brusone F.'); assert.equal(sheet.getCell('B2').value, null);
+  assert.equal(sheet.getCell('B1').value, 'GID'); assert.equal(sheet.getCell('B2').value, null);
+  assert.equal(sheet.getColumn(2).numFmt, '@');
+  assert.equal(sheet.getCell('C1').value, 'Brusone F.'); assert.equal(sheet.getCell('C2').value, null);
   assert.equal(sheet.getCell('A2').value, 'EXEMPLO AURORA');
   assert.ok(wb.getWorksheet('Instruções'));
+});
+
+test('GID numérico é guardado como texto e importações sem GID preservam o identificador', () => {
+  const state = C.createState(), name = state.genotypes[0].name;
+  const importRows = (rows, options) => {
+    const report = C.validateImport(state, rows, 'commercial');
+    assert.deepEqual(report.errors, []);
+    C.applyImport(state, report, options);
+  };
+  importRows([['Genótipo', 'GID', 'Mosaico'], [name, 123456, 6]]);
+  assert.equal(C.validateState(JSON.parse(JSON.stringify(state))).genotypes[0].gid, '123456');
+  importRows([['Genótipo', 'GID', 'Mosaico'], [name, '', 5]], { clearEmpty: true });
+  importRows([['Genótipo', 'Mosaico'], [name, 8]], { mode: 'replace', replaceConfirmed: true });
+  assert.equal(state.genotypes[0].gid, '123456');
+  assert.equal(state.genotypes[0].notes.d0, 8);
 });
 
 test('sessões e backups antigos recebem seleção completa de barras sem alterar notas', () => {

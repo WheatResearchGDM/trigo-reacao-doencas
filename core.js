@@ -129,6 +129,7 @@
   function validateImport(state, rows, sourceScale) {
     const errors = [], warnings = [], records = [];
     const header = rows[0] || [], mapped = new Map(), seenHeaders = new Set();
+    const gidColumns = [];
     let structuralError = false;
     function issue(row, column, value, reason, structural = false) {
       errors.push({ row, column, value: typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''), reason });
@@ -140,10 +141,15 @@
       const col = index + 1, key = normalize(name);
       if (seenHeaders.has(key)) issue(1, col + 1, name, 'Cabeçalho duplicado.', true);
       seenHeaders.add(key);
+      if (key === 'gid') {
+        gidColumns.push(col);
+        return;
+      }
       const disease = state.diseases.find(d => normalize(d.name) === key);
       if (!disease) issue(1, col + 1, name, 'Doença desconhecida. Cadastre-a ou corrija o cabeçalho.', true);
       else mapped.set(col, disease.id);
     });
+    const [gidColumn] = gidColumns;
     const missing = activeDiseases(state).filter(d => ![...mapped.values()].includes(d.id));
     if (missing.length) warnings.push('Doenças ausentes no arquivo: ' + missing.map(d => d.name).join(', ') + '. Na mesclagem, suas notas são preservadas; na substituição, ficam vazias.');
     const nameCounts = new Map();
@@ -161,16 +167,21 @@
       if (name.length > 100) issue(line, 'Genótipo', name, 'Nome acima de 100 caracteres.');
       if (nameCounts.get(normalize(row[0])) > 1) issue(line, 'Genótipo', row[0], 'Nome duplicado no arquivo; todas as ocorrências foram rejeitadas.');
       if (row.slice(header.length).some(value => value != null && value !== '')) issue(line, header.length + 1, '', 'Há dados em coluna sem cabeçalho.');
+      const rawGid = gidColumn === undefined ? null : row[gidColumn];
+      let gid;
+      if (typeof rawGid === 'string') gid = rawGid.trim() || undefined;
+      else if (typeof rawGid === 'number' && Number.isFinite(rawGid)) gid = String(rawGid);
+      else if (rawGid != null) issue(line, gidColumn + 1, '', 'Use texto ou número para o identificador interno.');
       const notes = {};
       mapped.forEach((diseaseId, col) => {
         const result = parseNote(row[col]);
         if (!result.valid) issue(line, header[col], row[col], result.reason);
         else notes[diseaseId] = toCommercial(result.value, sourceScale);
       });
-      if (errors.length === before) records.push({ name, notes, line });
+      if (errors.length === before) records.push({ name, notes, line, gid });
     });
     if (!records.length) warnings.push('Não há registros válidos disponíveis para importação.');
-    return { records, errors, warnings, structuralError, mappedIds: [...mapped.values()], sourceScale };
+    return { records, errors, warnings, structuralError, mappedIds: [...mapped.values()], sourceScale, gidColumns };
   }
   function applyImport(state, report, { mode = 'merge', clearEmpty = false, validOnly = false, replaceConfirmed = false } = {}) {
     if (report.structuralError) throw new Error('Corrija os cabeçalhos e confirme a escala antes de importar.');
@@ -190,6 +201,8 @@
         genotype.example = false;
         Object.entries(record.notes).forEach(([id, value]) => { if (value !== null || clearEmpty || !existing) genotype.notes[id] = value; });
       }
+      const gid = record.gid ?? existing?.gid;
+      if (gid !== undefined) genotype.gid = gid;
     });
     if (mode === 'replace') state.genotypes = created;
     cleanSelections(state);
@@ -212,6 +225,7 @@
     input.diseases.forEach(d => { if (typeof d.active !== 'boolean') fail('estado da doença inválido.'); });
     input.genotypes.forEach(g => {
       if (!g.notes || typeof g.notes !== 'object' || Array.isArray(g.notes) || !Number.isSafeInteger(g.style) || g.style < 0 || !['', 'cultivar', 'linhagem'].includes(g.kind)) fail('cadastro de genótipo inválido.');
+      if (g.gid !== undefined && (typeof g.gid !== 'string' || !g.gid.trim())) fail('identificador interno do genótipo inválido.');
       Object.entries(g.notes).forEach(([id, note]) => { if (!diseaseIds.has(id) || !isNote(note)) fail('nota ou referência de doença inválida.'); });
     });
     if (!Object.hasOwn(THEMES, input.theme) || !['commercial', 'research'].includes(input.scale) || typeof input.compare !== 'boolean') fail('tema, escala ou comparação inválidos.');
@@ -228,7 +242,10 @@
     const barOrder = input.barOrder === undefined ? [...diseaseIds] : input.barOrder;
     if (!Array.isArray(barOrder) || barOrder.length !== diseaseIds.size || new Set(barOrder).size !== barOrder.length || barOrder.some(id => !diseaseIds.has(id))) fail('ordem inválida: barOrder.');
     const clean = {
-      version: VERSION, genotypes: input.genotypes.map(g => ({ id: g.id, name: g.name, kind: g.kind, style: g.style, example: g.example === true, notes: { ...g.notes } })),
+      version: VERSION, genotypes: input.genotypes.map(g => ({
+        id: g.id, name: g.name, kind: g.kind, style: g.style, example: g.example === true, notes: { ...g.notes },
+        ...(g.gid === undefined ? {} : { gid: g.gid })
+      })),
       diseases: input.diseases.map(d => ({ id: d.id, name: d.name, active: d.active })),
       radarOrder: [...input.radarOrder], radarIncluded: [...input.radarIncluded], barOrder: [...barOrder], barIncluded: [...barIncluded], radarIds: [...input.radarIds], barIds: [...input.barIds],
       nextStyle: input.nextStyle, theme: input.theme, scale: input.scale, compare: input.compare

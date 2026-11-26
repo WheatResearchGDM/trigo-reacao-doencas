@@ -61,11 +61,13 @@ Os comprimentos das barras e os raios do radar representam a **nota da escala at
 
 **Baixar template Excel** gera `.xlsx` com:
 
-- Aba **Notas**, primeira coluna **Genótipo**, doenças ativas na ordem atual, nomes dos genótipos atuais e notas vazias.
+- Aba **Notas**, com **Genótipo** na coluna A, **GID** opcional na B e as doenças ativas a partir da C, na ordem atual. Os nomes e GIDs já cadastrados são preenchidos; as notas ficam vazias.
 - Aba **Instruções**, com a escala escolhida, regras, classes e exemplo de conversão.
 - Validação de notas inteiras de 1 a 9, com vazios permitidos, até pelo menos a linha 501. O importador valida todas as linhas do arquivo, mesmo além dessa faixa.
 
 Você pode editar os nomes, incluir novas linhas e preencher as notas. Não renomeie cabeçalhos sem cadastrar ou renomear a doença correspondente na aplicação.
+
+O GID é um identificador de controle interno, armazenado como texto no navegador e preservado no Excel e no backup JSON. Arquivos antigos sem essa coluna continuam compatíveis. Para o mesmo genótipo, um GID preenchido atualiza o valor anterior, e um campo vazio o preserva. A importação continua associando registros pelo nome do genótipo.
 
 ### Importação
 
@@ -113,7 +115,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 32 testes de domínio/Excel. Para reproduzir também as 20 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 33 testes de domínio/Excel. Para reproduzir também as 21 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |
