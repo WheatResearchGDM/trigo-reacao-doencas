@@ -29,13 +29,25 @@
   const activeDiseases = state => state.diseases.filter(d => d.active);
   const visibleGenotypes = (state, search = '') => state.genotypes.filter(g => normalize(g.name).includes(normalize(search)));
   const getNote = (genotype, diseaseId) => genotype?.notes[diseaseId] ?? null;
-  const barDiseases = state => activeDiseases(state).filter(d => state.barIncluded.includes(d.id));
+  const orderedBarDiseases = state => state.barOrder.map(id => state.diseases.find(d => d.id === id)).filter(d => d?.active);
+  const barDiseases = state => orderedBarDiseases(state).filter(d => state.barIncluded.includes(d.id));
   const barGenotypes = state => state.barIds.slice(0, state.compare ? 2 : 1).map(id => state.genotypes.find(g => g.id === id)).filter(Boolean);
   function selectBarDiseasesWithNotes(state) {
     const genotypes = barGenotypes(state);
     state.barIncluded = state.diseases.filter(d => d.active
       ? genotypes.length > 0 && genotypes.every(g => getNote(g, d.id) !== null)
       : state.barIncluded.includes(d.id)).map(d => d.id);
+  }
+  function moveDisease(state, id, delta, scope) {
+    if (![-1, 1].includes(delta) || !['matrix', 'bar', 'radar'].includes(scope)) return false;
+    const order = scope === 'matrix' ? state.diseases.map(d => d.id) : state[scope === 'bar' ? 'barOrder' : 'radarOrder'];
+    const visible = scope === 'bar' ? orderedBarDiseases(state).map(d => d.id) : order;
+    const position = visible.indexOf(id), neighbor = visible[position + delta];
+    if (position < 0 || neighbor === undefined) return false;
+    const a = order.indexOf(id), b = order.indexOf(neighbor);
+    const items = scope === 'matrix' ? state.diseases : order;
+    [items[a], items[b]] = [items[b], items[a]];
+    return true;
   }
   function parseNote(raw) {
     if (raw == null || (typeof raw === 'string' && raw.trim() === '')) return { valid: true, value: null };
@@ -49,7 +61,7 @@
     const values = [[7, 5, 7, 8, 5, 7, 5, 5, 6, 7], [7, 4, 5, 7, 6, 6, 4, 5, null, 7], [8, 6, 6, 8, null, 7, 6, 6, 5, null]];
     const genotypes = ['EXEMPLO AURORA', 'EXEMPLO HORIZONTE', 'EXEMPLO VALE'].map((name, i) => ({ id: 'g' + i, name, kind: i === 2 ? 'linhagem' : 'cultivar', example: true, style: i, notes: Object.fromEntries(diseases.map((d, j) => [d.id, values[i][j]])) }));
     const radarOrder = [6, 9, 8, 2, 1, 3, 5, 4, 0, 7].map(i => 'd' + i);
-    return { version: VERSION, diseases, genotypes, radarOrder, radarIncluded: [...radarOrder], barIncluded: diseases.map(d => d.id), nextStyle: 3, theme: 'blue', scale: 'commercial', radarIds: ['g0', 'g1'], barIds: ['g0', 'g1'], compare: true };
+    return { version: VERSION, diseases, genotypes, radarOrder, radarIncluded: [...radarOrder], barOrder: diseases.map(d => d.id), barIncluded: diseases.map(d => d.id), nextStyle: 3, theme: 'blue', scale: 'commercial', radarIds: ['g0', 'g1'], barIds: ['g0', 'g1'], compare: true };
   }
   function validateName(name, items, exceptId) {
     const clean = displayName(name);
@@ -212,14 +224,17 @@
     // Migração aditiva: sessões e backups anteriores exibiam todas as doenças.
     const barIncluded = input.barIncluded === undefined ? [...diseaseIds] : input.barIncluded;
     if (!Array.isArray(barIncluded) || new Set(barIncluded).size !== barIncluded.length || barIncluded.some(id => !diseaseIds.has(id))) fail('seleção inválida: barIncluded.');
+    // Preserva a ordem que as barras já utilizavam nas sessões anteriores.
+    const barOrder = input.barOrder === undefined ? [...diseaseIds] : input.barOrder;
+    if (!Array.isArray(barOrder) || barOrder.length !== diseaseIds.size || new Set(barOrder).size !== barOrder.length || barOrder.some(id => !diseaseIds.has(id))) fail('ordem inválida: barOrder.');
     const clean = {
       version: VERSION, genotypes: input.genotypes.map(g => ({ id: g.id, name: g.name, kind: g.kind, style: g.style, example: g.example === true, notes: { ...g.notes } })),
       diseases: input.diseases.map(d => ({ id: d.id, name: d.name, active: d.active })),
-      radarOrder: [...input.radarOrder], radarIncluded: [...input.radarIncluded], barIncluded: [...barIncluded], radarIds: [...input.radarIds], barIds: [...input.barIds],
+      radarOrder: [...input.radarOrder], radarIncluded: [...input.radarIncluded], barOrder: [...barOrder], barIncluded: [...barIncluded], radarIds: [...input.radarIds], barIds: [...input.barIds],
       nextStyle: input.nextStyle, theme: input.theme, scale: input.scale, compare: input.compare
     };
     cleanSelections(clean);
     return clean;
   }
-  return { VERSION, STORAGE_KEY, CLASSES, CLASS_NAMES, HEAT, THEMES, normalize, displayName, uid, isNote, parseNote, toDisplay, toCommercial, classification, heatColor, scaleName, direction, activeDiseases, barDiseases, barGenotypes, selectBarDiseasesWithNotes, visibleGenotypes, getNote, createState, validateName, addGenotype, removeGenotype, moveGenotype, cleanSelections, selectRadar, radarData, applyPaste, validateImport, applyImport, validateState };
+  return { VERSION, STORAGE_KEY, CLASSES, CLASS_NAMES, HEAT, THEMES, normalize, displayName, uid, isNote, parseNote, toDisplay, toCommercial, classification, heatColor, scaleName, direction, activeDiseases, orderedBarDiseases, barDiseases, barGenotypes, selectBarDiseasesWithNotes, moveDisease, visibleGenotypes, getNote, createState, validateName, addGenotype, removeGenotype, moveGenotype, cleanSelections, selectRadar, radarData, applyPaste, validateImport, applyImport, validateState };
 });

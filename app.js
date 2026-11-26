@@ -80,7 +80,7 @@
     $('#bars-disease-count').textContent = `${C.barDiseases(state).length} de ${C.activeDiseases(state).length} doenças selecionadas`;
     [0, 1].forEach(index => {
       const svg = Charts.bars(state, state.barIds[index], String(index));
-      $(`#bar-chart-${index}`).innerHTML = svg || '<div class="empty-chart"><strong>Nenhum gráfico para exibir</strong><p>Selecione um genótipo e use “Escolher doenças” para incluir ao menos uma doença ativa.</p></div>';
+      $(`#bar-chart-${index}`).innerHTML = svg || '<div class="empty-chart"><strong>Nenhum gráfico para exibir</strong><p>Selecione um genótipo e use “Escolher e ordenar doenças” para incluir ao menos uma doença ativa.</p></div>';
       $$(`[data-export="bar${index}"]`).forEach(button => { button.disabled = !svg; });
     });
   }
@@ -123,21 +123,21 @@
   function closePickers() { $$('.picker-panel').forEach(p => { p.hidden = true; }); $$('[data-picker-open]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
   function renderDiseases() {
     $$('[data-disease-tab]').forEach(button => button.setAttribute('aria-pressed', button.dataset.diseaseTab === diseaseTab));
-    $('#disease-tab-help').textContent = diseaseTab === 'matrix' ? 'Esta ordem se aplica à matriz, às barras e ao Excel. Os eixos do radar têm ordem independente.' : 'Ordem no sentido horário, começando pelo eixo superior. Marque as doenças que deseja incluir no radar.';
+    $('#disease-tab-help').textContent = diseaseTab === 'matrix' ? 'Esta ordem se aplica à matriz e ao Excel. Barras e teia têm suas próprias ordens.' : 'Use as setas para ordenar os vértices no sentido horário. A primeira doença incluída e com notas em comum fica no topo da teia. Desativadas, desmarcadas e sem notas em comum são omitidas.';
     const diseases = diseaseTab === 'matrix' ? state.diseases : state.radarOrder.map(id => state.diseases.find(d => d.id === id));
     $('#disease-list').innerHTML = diseases.map((d, i) => `<div class="disease-row"><span class="disease-index">${i + 1}</span>${diseaseTab === 'matrix' ? `<label class="sr-only" for="name-${d.id}">Nome da doença ${esc(d.name)}</label><input class="name-input" id="name-${d.id}" data-disease-name="${d.id}" value="${esc(d.name)}" maxlength="100">` : `<span class="disease-fixed-name">${esc(d.name)}${!d.active ? ' (desativada)' : ''}</span>`}<label class="check-label"><input type="checkbox" data-disease-toggle="${d.id}" ${diseaseTab === 'matrix' ? d.active ? 'checked' : '' : state.radarIncluded.includes(d.id) ? 'checked' : ''} ${diseaseTab === 'radar' && !d.active ? 'disabled' : ''}>${diseaseTab === 'matrix' ? 'Ativa' : 'Incluir'}</label><button class="icon-button" data-disease-move="-1" data-disease-id="${d.id}" ${i === 0 ? 'disabled' : ''} title="Subir ${esc(d.name)}" aria-label="Subir ${esc(d.name)}">↑</button><button class="icon-button" data-disease-move="1" data-disease-id="${d.id}" ${i === diseases.length - 1 ? 'disabled' : ''} title="Descer ${esc(d.name)}" aria-label="Descer ${esc(d.name)}">↓</button></div>`).join('');
     $('#add-disease-form').hidden = diseaseTab !== 'matrix';
   }
   function openDiseases(tab) { diseaseTab = tab; $('#disease-error').textContent = ''; renderDiseases(); $('#diseases-dialog').showModal(); }
   function renderBarDiseases() {
-    const diseases = C.activeDiseases(state), genotypes = C.barGenotypes(state);
+    const diseases = C.orderedBarDiseases(state), genotypes = C.barGenotypes(state);
     $('#bar-diseases-help').textContent = state.compare
-      ? 'A seleção vale para os dois gráficos. “Somente com nota” seleciona as doenças com avaliação nos dois genótipos atuais.'
-      : '“Somente com nota” seleciona as doenças com avaliação no genótipo atual.';
-    $('#bar-diseases-list').innerHTML = diseases.length ? diseases.map(d => {
+      ? 'Use as setas para ordenar de cima para baixo. A seleção e a ordem valem para os dois gráficos. “Somente com nota” seleciona doenças avaliadas nos dois genótipos atuais.'
+      : 'Use as setas para ordenar de cima para baixo. “Somente com nota” seleciona doenças avaliadas no genótipo atual.';
+    $('#bar-diseases-list').innerHTML = diseases.length ? diseases.map((d, index) => {
       const missing = genotypes.filter(g => C.getNote(g, d.id) === null);
       const status = !genotypes.length ? 'Nenhum genótipo selecionado' : missing.length ? `Sem nota em ${missing.length} de ${genotypes.length} material(is)` : 'Com nota';
-      return `<label class="bar-disease-choice"><input type="checkbox" data-bar-disease="${esc(d.id)}" ${state.barIncluded.includes(d.id) ? 'checked' : ''}><span><strong>${esc(d.name)}</strong><small class="${missing.length ? 'missing-note' : ''}" title="${esc(missing.map(g => g.name).join(', '))}">${status}</small></span></label>`;
+      return `<div class="bar-disease-row" data-bar-order-id="${esc(d.id)}"><span class="disease-index">${index + 1}</span><label class="bar-disease-choice"><input type="checkbox" data-bar-disease="${esc(d.id)}" ${state.barIncluded.includes(d.id) ? 'checked' : ''}><span><strong>${esc(d.name)}</strong><small class="${missing.length ? 'missing-note' : ''}" title="${esc(missing.map(g => g.name).join(', '))}">${status}</small></span></label><div class="disease-order-actions"><button type="button" class="icon-button" data-bar-disease-move="-1" data-disease-id="${esc(d.id)}" ${index === 0 ? 'disabled' : ''} title="Subir ${esc(d.name)} nas barras" aria-label="Subir ${esc(d.name)} nas barras">↑</button><button type="button" class="icon-button" data-bar-disease-move="1" data-disease-id="${esc(d.id)}" ${index === diseases.length - 1 ? 'disabled' : ''} title="Descer ${esc(d.name)} nas barras" aria-label="Descer ${esc(d.name)} nas barras">↓</button></div></div>`;
     }).join('') : '<p class="helper">Nenhuma doença ativa. Cadastre ou reative doenças em “Gerenciar doenças”.</p>';
   }
   function download(blob, name) {
@@ -258,11 +258,22 @@
     if (option) { const index = Number(option.dataset.barSelect); state.barIds[index] = option.dataset.genotype; save(); renderPicker(index); renderCharts(); $(`[data-picker-open="${index}"]`).focus(); return; }
     if (!event.target.closest('.genotype-picker')) closePickers();
     const tab = event.target.closest('[data-disease-tab]'); if (tab) { diseaseTab = tab.dataset.diseaseTab; $('#disease-error').textContent = ''; renderDiseases(); return; }
+    const barDiseaseMove = event.target.closest('[data-bar-disease-move]');
+    if (barDiseaseMove) {
+      const id = barDiseaseMove.dataset.diseaseId, delta = barDiseaseMove.dataset.barDiseaseMove;
+      if (C.moveDisease(state, id, Number(delta), 'bar')) {
+        save(); renderCharts(); renderBarDiseases();
+        $(`[data-disease-id="${id}"][data-bar-disease-move="${delta}"]:not(:disabled)`)?.focus();
+      }
+      return;
+    }
     const diseaseMove = event.target.closest('[data-disease-move]');
     if (diseaseMove) {
-      const array = diseaseTab === 'matrix' ? state.diseases : state.radarOrder;
-      const index = array.findIndex(item => (typeof item === 'string' ? item : item.id) === diseaseMove.dataset.diseaseId), target = index + Number(diseaseMove.dataset.diseaseMove);
-      if (target >= 0 && target < array.length) { [array[index], array[target]] = [array[target], array[index]]; changed(); renderDiseases(); }
+      const id = diseaseMove.dataset.diseaseId, delta = diseaseMove.dataset.diseaseMove;
+      if (C.moveDisease(state, id, Number(delta), diseaseTab)) {
+        changed(); renderDiseases();
+        $(`[data-disease-id="${id}"][data-disease-move="${delta}"]:not(:disabled)`)?.focus();
+      }
       return;
     }
     const exporter = event.target.closest('[data-export]'); if (exporter) exportChart(exporter.dataset.export, exporter.dataset.format, exporter);
@@ -337,7 +348,7 @@
     try {
       if (state.diseases.length >= 200) throw new Error('Limite de 200 doenças atingido.');
       const disease = { id: C.uid('d'), name: C.validateName($('#new-disease').value, state.diseases), active: true };
-      state.diseases.push(disease); state.radarOrder.push(disease.id); state.radarIncluded.push(disease.id); state.barIncluded.push(disease.id);
+      state.diseases.push(disease); state.radarOrder.push(disease.id); state.radarIncluded.push(disease.id); state.barOrder.push(disease.id); state.barIncluded.push(disease.id);
       $('#new-disease').value = ''; $('#disease-error').textContent = ''; changed(); renderDiseases();
     } catch (error) { $('#disease-error').textContent = error.message; }
   });

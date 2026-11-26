@@ -47,11 +47,11 @@ Os comprimentos das barras e os raios do radar representam a **nota da escala at
 
 - Selecione **de 1 a 3 genótipos** no radar. A busca não altera as escolhas já feitas. Um quarto material é bloqueado com mensagem.
 - Por padrão, entram apenas doenças com notas para todos os selecionados. As omitidas são listadas. Com menos de três doenças em comum, uma mensagem substitui o radar.
-- **Configurar eixos** define as doenças incluídas e a ordem no sentido horário do radar, independentemente da matriz.
+- **Ordenar vértices**, no card da teia, permite escolher as doenças e usar as setas para definir a sequência no sentido horário. A primeira doença incluída e com notas em comum ocupa o topo. Essa ordem é independente das barras e da matriz.
 - Cada gráfico de barras tem um seletor com busca. A chave **Comparar dois genótipos** mostra ou oculta o segundo gráfico. Suas escolhas independem do radar.
-- **Escolher doenças**, acima das barras, permite marcar quais doenças aparecem nos gráficos. A mesma seleção vale para os dois materiais e para as imagens exportadas, preservando a ordem atual. A matriz e o radar mantêm suas próprias configurações.
+- **Escolher e ordenar doenças**, acima das barras, permite marcar quais doenças aparecem e usar as setas para ordenar a lista de cima para baixo. A mesma seleção e ordem valem para os dois materiais e para as imagens exportadas. Só as doenças marcadas aparecem nos gráficos. Matriz, Excel e teia mantêm suas próprias ordens. A ordem é salva no navegador e no backup JSON; sessões antigas começam com a ordem que já usavam.
 - Dentro desse botão, **Somente com nota** seleciona as doenças avaliadas no material atual; com dois gráficos, exige nota nos dois genótipos. É um atalho aplicado às seleções atuais: use-o novamente depois de trocar materiais, se necessário. **Selecionar todas** recupera a lista completa e **Limpar seleção** remove todas das barras. A escolha é salva no navegador e no backup JSON. Backups anteriores continuam compatíveis e começam com todas as doenças selecionadas.
-- **Gerenciar doenças** permite adicionar, renomear, ordenar e desativar doenças. Desativar oculta a doença sem apagar as notas; reativar recupera sua exibição.
+- **Gerenciar doenças** permite adicionar, renomear, ordenar na matriz/Excel e desativar doenças. Desativar oculta a doença sem apagar as notas; reativar recupera sua exibição.
 - **Brusone F. e Brusone E. são campos distintos.** A aplicação nunca os une automaticamente.
 - O tema **Azul** ou **Biotrigo** pode ser trocado no cabeçalho. As cores aproximadas das referências, o heatmap e os estilos das séries ficam centralizados em `core.js`. As cores Biotrigo não são apresentadas como códigos oficiais certificados.
 
@@ -113,7 +113,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 28 testes de domínio/Excel. Para reproduzir também as 17 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 32 testes de domínio/Excel. Para reproduzir também as 20 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |

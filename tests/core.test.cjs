@@ -213,3 +213,45 @@ test('exportação SVG incorpora Montserrat local e respeita o filtro das barras
     assert.equal(embedded.subarray(0, 4).toString(), 'wOF2');
   }
 });
+
+test('ordem das barras é independente e as setas respeitam os limites e doenças ativas', () => {
+  const state = C.createState(), notes = JSON.stringify(state.genotypes), matrix = state.diseases.map(d => d.id), radar = [...state.radarOrder], selected = [...state.barIncluded], materials = [...state.barIds];
+  assert.equal(C.moveDisease(state, 'd0', -1, 'bar'), false); assert.equal(C.moveDisease(state, 'd9', 1, 'bar'), false);
+  assert.equal(C.moveDisease(state, 'missing', 1, 'bar'), false); assert.equal(C.moveDisease(state, 'd0', 0, 'bar'), false);
+  state.diseases[1].active = false;
+  assert.equal(C.moveDisease(state, 'd0', 1, 'bar'), true);
+  assert.deepEqual(state.barOrder.slice(0, 3), ['d2', 'd1', 'd0']);
+  assert.deepEqual(C.orderedBarDiseases(state).slice(0, 2).map(d => d.id), ['d2', 'd0']);
+  state.diseases[1].active = true;
+  assert.deepEqual(C.orderedBarDiseases(state).slice(0, 3).map(d => d.id), ['d2', 'd1', 'd0']);
+  assert.equal(JSON.stringify(state.genotypes), notes); assert.deepEqual(state.diseases.map(d => d.id), matrix);
+  assert.deepEqual(state.radarOrder, radar); assert.deepEqual(state.barIncluded, selected); assert.deepEqual(state.barIds, materials);
+  for (const id of state.barIds) { const svg = Charts.bars(state, id); assert.ok(svg.indexOf('>Oídio</tspan>') < svg.indexOf('>Mosaico</tspan>')); }
+  C.selectBarDiseasesWithNotes(state); assert.deepEqual(state.barOrder.slice(0, 3), ['d2', 'd1', 'd0']);
+});
+test('ordem dos vértices começa no topo e não altera barras, matriz ou notas', () => {
+  const state = C.createState(), bars = Charts.bars(state, 'g0'), notes = JSON.stringify(state.genotypes), matrix = state.diseases.map(d => d.id);
+  assert.equal(C.moveDisease(state, 'd6', -1, 'radar'), false); assert.equal(C.moveDisease(state, 'd7', 1, 'radar'), false);
+  assert.equal(C.moveDisease(state, 'd9', -1, 'radar'), true);
+  assert.deepEqual(C.radarData(state).diseases.slice(0, 2).map(d => d.id), ['d9', 'd6']);
+  const svg = Charts.radar(state).svg;
+  assert.ok(svg.indexOf('>Brusone E.</tspan>') < svg.indexOf('>Giberela</tspan>'));
+  assert.equal(Charts.bars(state, 'g0'), bars); assert.equal(JSON.stringify(state.genotypes), notes); assert.deepEqual(state.diseases.map(d => d.id), matrix);
+  assert.deepEqual(C.validateState(JSON.parse(JSON.stringify(state))), state);
+});
+test('ordem da matriz também preserva as duas ordens de gráficos', () => {
+  const state = C.createState(), bars = [...state.barOrder], radar = [...state.radarOrder];
+  C.moveDisease(state, 'd0', 1, 'matrix'); assert.equal(state.diseases[1].id, 'd0');
+  assert.deepEqual(state.barOrder, bars); assert.deepEqual(state.radarOrder, radar);
+});
+test('migração de ordem preserva a disposição anterior e rejeita IDs ausentes ou repetidos', () => {
+  const state = C.createState(); state.diseases.reverse(); delete state.barOrder;
+  state.barIncluded = ['d0', 'd6'];
+  const restored = C.validateState(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(restored.barOrder, state.diseases.map(d => d.id)); assert.deepEqual(restored.barIncluded, state.barIncluded);
+  assert.deepEqual(restored.genotypes, state.genotypes); assert.deepEqual(restored.radarOrder, state.radarOrder);
+  C.moveDisease(restored, 'd9', 1, 'bar'); assert.deepEqual(C.validateState(JSON.parse(JSON.stringify(restored))).barOrder, restored.barOrder);
+  for (const invalid of [null, [], ['d0'], restored.barOrder.map(() => 'd0'), restored.barOrder.map((id, i) => i === 0 ? 'missing' : id)]) {
+    restored.barOrder = invalid; assert.throws(() => C.validateState(restored), /barOrder/);
+  }
+});

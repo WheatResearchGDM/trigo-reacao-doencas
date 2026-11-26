@@ -37,8 +37,12 @@
 }
 .bars-heading-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .bar-disease-shortcuts { margin: 20px 0 16px; }
-.bar-diseases-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 45vh; overflow-y: auto; }
-#bar-diseases-dialog .bar-disease-choice { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.bar-diseases-list { display: grid; grid-template-columns: 1fr; gap: 8px; max-height: 45vh; overflow-y: auto; }
+.bar-disease-row { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; }
+.bar-disease-row .disease-index { min-width: 24px; text-align: center; font-size: 13px; color: var(--muted); }
+.disease-order-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.disease-order-actions .icon-button { min-width: 38px; min-height: 40px; }
+#bar-diseases-dialog .bar-disease-choice { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: 10px; margin: 0; padding: 12px; border-radius: 6px; cursor: pointer; }
 .bar-disease-choice:has(input:checked) { background: var(--background); }
 .bar-disease-choice strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
 .bar-disease-choice small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; font-weight: 400; }

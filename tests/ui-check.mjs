@@ -101,7 +101,7 @@ check('botão de doenças filtra as duas barras, preserva matriz e radar e trata
   assert.equal(q('#matrix').innerHTML, matrix); assert.equal(q('#radar-chart').innerHTML, radar);
   assert.match(q('#bars-disease-count').textContent, /9 de 10/);
   click('#bar-diseases-none'); assert.equal(q('#bar-chart-0 svg'), null); assert.equal(q('[data-export="bar0"]').disabled, true);
-  assert.match(q('#bar-chart-0').textContent, /Escolher doenças/);
+  assert.match(q('#bar-chart-0').textContent, /Escolher e ordenar doenças/);
   click('#bar-diseases-all'); assert.equal(d.querySelectorAll('[data-bar-disease]:checked').length, 10); assert.ok(q('#bar-chart-0 svg'));
 });
 check('atalho somente com nota usa os materiais das barras e sobrevive à recarga', () => {
@@ -118,6 +118,39 @@ check('fonte local está disponível para exportação dos gráficos sem CDN', (
   assert.equal(w.WheatFont.family, 'Montserrat');
   const svg = w.WheatCharts.withEmbeddedFont(q('#bar-chart-0').innerHTML);
   assert.match(svg, /data:font\/woff2;base64,/); assert.match(svg, /font-family="Montserrat/);
+});
+check('setas das barras ordenam os dois gráficos sem mudar matriz ou teia', () => {
+  const previous = w; w = makeWindow(JSON.stringify(C.createState())); d = w.document; previous.happyDOM.abort();
+  const matrix = q('#matrix').innerHTML, radar = q('#radar-chart').innerHTML;
+  click('#bar-diseases-btn');
+  assert.equal(q('[data-bar-disease-move="-1"][data-disease-id="d0"]').disabled, true);
+  assert.equal(q('[data-bar-disease-move="1"][data-disease-id="d9"]').disabled, true);
+  click('[data-bar-disease-move="1"][data-disease-id="d0"]');
+  assert.equal(q('[data-bar-order-id]').dataset.barOrderId, 'd1');
+  for (const index of [0, 1]) { const svg = q(`#bar-chart-${index}`).innerHTML; assert.ok(svg.indexOf('>Mancha A.</tspan>') < svg.indexOf('>Mosaico</tspan>')); }
+  assert.equal(q('#matrix').innerHTML, matrix); assert.equal(q('#radar-chart').innerHTML, radar);
+  q('#bar-diseases-dialog').close();
+});
+check('setas dos vértices alteram a teia e as duas ordens sobrevivem à recarga', () => {
+  const bars = q('#bar-chart-0').innerHTML;
+  click('#radar-config-btn'); assert.match(q('#disease-tab-help').textContent, /sentido horário/);
+  assert.equal(q('[data-disease-move="-1"][data-disease-id="d6"]').disabled, true);
+  assert.equal(q('[data-disease-move="1"][data-disease-id="d7"]').disabled, true);
+  click('[data-disease-move="-1"][data-disease-id="d9"]');
+  assert.equal(q('#disease-list .disease-fixed-name').textContent, 'Brusone E.');
+  assert.equal(q('#bar-chart-0').innerHTML, bars);
+  const svg = q('#radar-chart').innerHTML; assert.ok(svg.indexOf('>Brusone E.</tspan>') < svg.indexOf('>Giberela</tspan>'));
+  w.dispatchEvent(new w.Event('pagehide')); const saved = w.localStorage.getItem(C.STORAGE_KEY), previous = w;
+  const model = C.validateState(JSON.parse(saved)); assert.equal(model.barOrder[0], 'd1'); assert.equal(model.radarOrder[0], 'd9');
+  w = makeWindow(saved); d = w.document; previous.happyDOM.abort();
+  assert.equal(q('#bar-chart-0').innerHTML, bars); assert.equal(q('#radar-chart').innerHTML, svg);
+});
+check('nova doença entra no fim das ordens sem invalidar o backup', () => {
+  click('#diseases-btn'); fill('#new-disease', 'Doença de teste');
+  q('#add-disease-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  w.dispatchEvent(new w.Event('pagehide')); const state = C.validateState(JSON.parse(w.localStorage.getItem(C.STORAGE_KEY)));
+  const added = state.diseases.at(-1); assert.equal(added.name, 'Doença de teste');
+  assert.equal(state.barOrder.at(-1), added.id); assert.equal(state.radarOrder.at(-1), added.id); assert.ok(state.barIncluded.includes(added.id));
 });
 await w.happyDOM.abort();
 console.log(JSON.stringify({ checks: checks.length, result: 'passed', engine: 'Happy DOM 20.8.4; simulated DOM, not visual browser QA' }));
