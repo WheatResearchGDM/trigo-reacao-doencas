@@ -1,0 +1,95 @@
+import { Window } from 'happy-dom';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('..', import.meta.url));
+const C = require(path.join(root, 'core.js'));
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<link\b[^>]*>/gi, '');
+const checks = [];
+function makeWindow(saved) {
+  const window = new Window({ url: 'http://localhost:4173', settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true } });
+  window.document.write(html);
+  window.HTMLElement.prototype.scrollIntoView = function () {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
+  if (saved) window.localStorage.setItem(C.STORAGE_KEY, saved);
+  for (const file of ['core.js', 'charts.js', 'excel.js', 'app.js']) window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
+  return window;
+}
+let w = makeWindow();
+let d = w.document;
+const q = selector => d.querySelector(selector);
+const fill = (selector, value, event = 'input') => { const input = q(selector); assert.ok(input, selector); input.value = value; input.dispatchEvent(new w.Event(event, { bubbles: true })); return input; };
+const click = selector => { assert.ok(q(selector), selector); q(selector).click(); };
+const check = (name, callback) => { callback(); checks.push(name); console.log('PASS ' + name); };
+check('inicialização: matriz, radar e duas barras', () => { assert.equal(d.querySelectorAll('#matrix tbody tr').length, 3); assert.equal(d.querySelectorAll('.chart-container svg').length, 3); });
+check('edição atualiza SVG imediatamente e preserva cor 8 comercial / 2 pesquisa', () => {
+  fill('[data-g="g0"][data-d="d0"]', '8'); const color = q('[data-g="g0"][data-d="d0"]').parentElement.style.background;
+  assert.match(q('#bar-chart-0').innerHTML, /Mosaico \| Nota 8 \| R/);
+  click('[data-scale="research"]'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '2');
+  assert.equal(q('[data-g="g0"][data-d="d0"]').parentElement.style.background, color);
+  assert.match(q('#bar-chart-0').innerHTML, /Mosaico \| Nota 2 \| R/);
+});
+check('nota inválida informa célula e não altera a avaliação; Escape recupera nota', () => {
+  const cell = fill('[data-g="g0"][data-d="d0"]', '0'); assert.equal(cell.getAttribute('aria-invalid'), 'true'); assert.equal(q('#cell-error').hidden, false);
+  assert.match(q('#bar-chart-0').innerHTML, /Mosaico \| Nota 2 \| R/);
+  cell.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); assert.equal(cell.value, '2');
+});
+check('edição na pesquisa converte uma vez e volta corretamente ao comercial', () => {
+  fill('[data-g="g0"][data-d="d0"]', '3'); click('[data-scale="commercial"]'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '7');
+});
+check('célula vazia mantém ausência, sem barra zero', () => {
+  fill('[data-g="g0"][data-d="d0"]', ''); assert.match(q('#bar-chart-0').innerHTML, /Sem dado/); assert.ok(!q('#bar-chart-0').innerHTML.includes('Mosaico | Nota 0'));
+  fill('[data-g="g0"][data-d="d0"]', '8');
+});
+check('tema Biotrigo troca os gráficos sem trocar a cor do heatmap', () => {
+  const color = q('[data-g="g0"][data-d="d0"]').parentElement.style.background;
+  fill('#theme', 'biotrigo', 'change'); assert.ok(q('#radar-chart').innerHTML.includes('#FF6B00')); assert.equal(q('[data-g="g0"][data-d="d0"]').parentElement.style.background, color);
+});
+check('formulário inclui genótipo, coloca no final e foca na nova linha', () => {
+  click('#add-genotype-btn'); fill('#genotype-name', 'QUARTO MATERIAL'); fill('#genotype-kind', 'linhagem', 'change'); q('#editor-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(d.querySelectorAll('#matrix tbody tr').length, 4); assert.match(q('#matrix tbody tr:last-child').textContent, /QUARTO MATERIAL/); assert.equal(d.activeElement.className, 'note-input');
+});
+check('radar inclui terceiro e bloqueia quarto na interface', () => {
+  const toggle = id => { const box = q(`[data-radar-id="${id}"]`); box.checked = true; box.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  toggle('g2'); assert.equal(q('#radar-count').textContent, '3 / 3'); const last = q('#matrix tbody tr:last-child').dataset.rowId;
+  toggle(last); assert.equal(q('#radar-count').textContent, '3 / 3'); assert.equal(q(`[data-radar-id="${last}"]`).checked, false); assert.match(q('#toast').textContent, /máximo 3/);
+});
+check('barras têm seleção independente e comparação pode ser desativada', () => {
+  const radar = [...d.querySelectorAll('[data-radar-id]:checked')].map(e => e.dataset.radarId);
+  click('[data-picker-open="1"]'); click('[data-bar-select="1"][data-genotype="g2"]');
+  assert.match(q('#bar-chart-1').innerHTML, /EXEMPLO VALE/); assert.match(q('#bar-chart-0').innerHTML, /EXEMPLO AURORA/);
+  assert.deepEqual([...d.querySelectorAll('[data-radar-id]:checked')].map(e => e.dataset.radarId), radar);
+  q('#compare').checked = false; q('#compare').dispatchEvent(new w.Event('change', { bubbles: true })); assert.equal(q('#second-bar').hidden, true);
+});
+check('setas visíveis, busca e manutenção de notas na interface', () => {
+  fill('#matrix-search', 'EXEMPLO'); assert.equal(d.querySelectorAll('#matrix tbody tr').length, 3);
+  assert.equal(q('[data-genotype="g0"][data-move="-1"]').disabled, true); assert.equal(q('[data-genotype="g2"][data-move="1"]').disabled, true);
+  click('[data-genotype="g0"][data-move="1"]'); assert.equal(q('#matrix tbody tr:nth-child(2)').dataset.rowId, 'g0'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8');
+});
+check('renomear genótipo preserva notas e seletores', () => {
+  click('[data-edit="g0"]'); fill('#genotype-name', 'EXEMPLO AURORA RENOMEADO'); q('#editor-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8'); assert.match(q('#bar-chart-0').innerHTML, /EXEMPLO AURORA RENOMEADO/);
+});
+check('gerenciar doenças renomeia, desativa e reativa sem perder notas', () => {
+  click('#diseases-btn'); fill('[data-disease-name="d0"]', 'Mosaico teste', 'change'); assert.match(q('#matrix').textContent, /Mosaico teste/);
+  const toggle = checked => { const box = q('[data-disease-toggle="d0"]'); box.checked = checked; box.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  toggle(false); assert.equal(q('[data-g="g0"][data-d="d0"]'), null); toggle(true); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8');
+  q('#diseases-dialog').close();
+});
+check('exclusão exige confirmação e atualiza os gráficos', () => {
+  click('[data-delete="g1"]'); assert.equal(q('#confirm-dialog').open, true); assert.match(q('#confirm-message').textContent, /HORIZONTE/);
+  click('#confirm-action'); assert.equal(q('[data-row-id="g1"]'), null); assert.equal(q('[data-radar-id="g1"]'), null);
+});
+check('sessão salva e restaurada mantém ordem, notas, tema e seleções', () => {
+  w.dispatchEvent(new w.Event('pagehide')); const saved = w.localStorage.getItem(C.STORAGE_KEY), model = C.validateState(JSON.parse(saved));
+  const previous = w; w = makeWindow(saved); d = w.document;
+  assert.equal(q('#theme').value, 'biotrigo'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8'); assert.equal(q('#compare').checked, false);
+  assert.deepEqual([...d.querySelectorAll('#matrix tbody tr')].map(row => row.dataset.rowId), model.genotypes.map(g => g.id));
+  previous.happyDOM.abort();
+});
+await w.happyDOM.abort();
+console.log(JSON.stringify({ checks: checks.length, result: 'passed', engine: 'Happy DOM 20.8.4; simulated DOM, not visual browser QA' }));

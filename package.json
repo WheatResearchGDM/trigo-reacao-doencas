@@ -1,0 +1,9 @@
+{
+  "name": "trigo-reacao-doencas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Matriz editável e gráficos de reação a doenças em genótipos de trigo",
+  "scripts": { "start": "node server.cjs", "test": "node --test tests/core.test.cjs", "test:ui": "node tests/ui-check.mjs" },
+  "engines": { "node": ">=20" },
+  "devDependencies": { "happy-dom": "20.8.4" }
+}

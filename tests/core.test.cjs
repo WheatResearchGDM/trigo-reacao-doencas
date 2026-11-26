@@ -1,0 +1,166 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../core.js');
+const Charts = require('../charts.js');
+const X = require('../excel.js');
+
+test('comercial 8 → pesquisa 2 → comercial 8 preserva classe R, cor e base interna', () => {
+  const s = C.createState(), original = JSON.stringify(s.genotypes), color = C.heatColor(8);
+  for (let i = 0; i < 100; i++) {
+    s.scale = 'research'; assert.equal(C.toDisplay(8, s.scale), 2);
+    assert.equal(C.heatColor(C.toCommercial(2, s.scale)), color);
+    assert.equal(C.classification(C.toCommercial(2, s.scale)), 'R');
+    s.scale = 'commercial'; assert.equal(C.toDisplay(8, s.scale), 8);
+  }
+  assert.equal(JSON.stringify(s.genotypes), original);
+});
+test('as nove classes e ambas as escalas são reversíveis; ausências permanecem nulas', () => {
+  for (let i = 1; i <= 9; i++) assert.equal(C.toCommercial(C.toDisplay(i, 'research'), 'research'), i);
+  assert.equal(C.toDisplay(null, 'research'), null); assert.equal(C.toCommercial(null, 'research'), null);
+  assert.equal(C.getNote({ notes: {} }, 'd0'), null);
+  assert.deepEqual(C.CLASSES, ['AS', 'S', 'MS/S', 'MS', 'INT', 'MR', 'MR/R', 'R', 'AR']);
+});
+test('heatmap tem nove tons distintos e independe do tema', () => {
+  assert.equal(new Set(C.HEAT).size, 9);
+  const s = C.createState(), colors = Array.from({ length: 9 }, (_, i) => C.heatColor(i + 1));
+  s.theme = 'biotrigo'; assert.deepEqual(colors, Array.from({ length: 9 }, (_, i) => C.heatColor(i + 1)));
+});
+test('validação rejeita zeros, decimais, textos, fórmulas e valores fora da escala', () => {
+  for (const value of ['0', 0, -1, 10, '3.2', 3.2, '3,0', 'NaN', '—', '1e0', '=1+1', true, { formula: '1+1', result: 2 }, Infinity]) assert.equal(C.parseNote(value).valid, false, String(value));
+  for (const value of ['', '  ', null, undefined]) assert.deepEqual(C.parseNote(value), { valid: true, value: null });
+  assert.equal(C.parseNote(' 8 ').value, 8);
+});
+test('inclusão usa ID estável, notas vazias e posição final; nomes duplicados são rejeitados', () => {
+  const s = C.createState(), g = C.addGenotype(s, '  LIN  004 ', 'linhagem');
+  assert.equal(g.name, 'LIN 004'); assert.equal(s.genotypes.at(-1).id, g.id); assert.equal(C.getNote(g, 'd0'), null);
+  assert.throws(() => C.addGenotype(s, 'lin 004'), /já/); assert.throws(() => C.addGenotype(s, '  '), /nome/);
+  const id = g.id; g.name = C.validateName('Novo nome', s.genotypes, id); assert.equal(g.id, id);
+});
+test('setas movem linha inteira, mantêm notas, seleções e identidade visual', () => {
+  const s = C.createState(), before = JSON.stringify(s.genotypes[0]), radar = [...s.radarIds], bars = [...s.barIds];
+  assert.equal(C.moveGenotype(s, 'g0', -1), false); assert.equal(C.moveGenotype(s, 'g2', 1), false);
+  assert.equal(C.moveGenotype(s, 'g0', 1), true); assert.equal(JSON.stringify(s.genotypes[1]), before);
+  assert.deepEqual(s.radarIds, radar); assert.deepEqual(s.barIds, bars);
+  const roundtrip = C.validateState(JSON.parse(JSON.stringify(s))); assert.deepEqual(roundtrip.genotypes.map(g => g.id), ['g1', 'g0', 'g2']);
+});
+test('busca move apenas posições visíveis e preserva a ordem relativa dos ocultos', () => {
+  const s = C.createState(); s.genotypes[0].name = 'A Visível'; s.genotypes[2].name = 'C Visível';
+  const hidden = s.genotypes[1], ids = [...s.barIds];
+  assert.equal(C.moveGenotype(s, 'g0', -1, 'visível'), false);
+  assert.equal(C.moveGenotype(s, 'g0', 1, 'visível'), true);
+  assert.deepEqual(s.genotypes.map(g => g.id), ['g2', 'g1', 'g0']); assert.equal(s.genotypes[1], hidden); assert.deepEqual(s.barIds, ids);
+  assert.equal(C.moveGenotype(s, 'g0', 1, 'visível'), false);
+});
+test('exclusão remove referências inválidas e aceita base vazia', () => {
+  const s = C.createState(); C.removeGenotype(s, 'g0');
+  assert.ok(!s.radarIds.includes('g0')); assert.ok(!s.barIds.includes('g0'));
+  C.removeGenotype(s, 'g1'); C.removeGenotype(s, 'g2'); assert.deepEqual(s.radarIds, []); assert.deepEqual(s.barIds, [null, null]);
+  assert.doesNotThrow(() => C.validateState(s));
+});
+test('radar aceita 1, 2 e 3, bloqueia o quarto e mantém seleção mínima', () => {
+  const s = C.createState(); C.selectRadar(s, 'g1', false); assert.equal(s.radarIds.length, 1);
+  assert.throws(() => C.selectRadar(s, 'g0', false), /pelo menos/);
+  C.selectRadar(s, 'g1', true); C.selectRadar(s, 'g2', true); const g = C.addGenotype(s, 'QUARTO');
+  assert.throws(() => C.selectRadar(s, g.id, true), /máximo 3/); assert.equal(s.radarIds.length, 3);
+});
+test('radar omite ausências e exige três doenças; Brusone F. e E. continuam distintas', () => {
+  const s = C.createState(), data = C.radarData(s);
+  assert.equal(data.diseases.length, 9); assert.equal(data.omitted[0].name, 'Brusone F.');
+  assert.ok(data.diseases.some(d => d.name === 'Brusone E.'));
+  s.radarIncluded = ['d0', 'd1']; assert.equal(Charts.radar(s).svg, null);
+});
+test('ordens independentes e desativação preservam todas as notas', () => {
+  const s = C.createState(), radar = [...s.radarOrder], before = JSON.stringify(s.genotypes);
+  s.diseases.reverse(); assert.deepEqual(s.radarOrder, radar);
+  s.diseases[0].active = false; assert.equal(C.activeDiseases(s).length, 9); assert.equal(JSON.stringify(s.genotypes), before);
+});
+test('colagem converte pesquisa e mantém vazios; bloco inválido é atômico', () => {
+  const s = C.createState(); s.scale = 'research';
+  assert.equal(C.applyPaste(s, 'g0', 'd0', '2\t\r\n3\t4'), 4);
+  assert.equal(s.genotypes[0].notes.d0, 8); assert.equal(s.genotypes[0].notes.d1, null); assert.equal(s.genotypes[1].notes.d1, 6);
+  const before = JSON.stringify(s.genotypes);
+  assert.throws(() => C.applyPaste(s, 'g0', 'd0', '8\t0'), /Nenhuma/); assert.equal(JSON.stringify(s.genotypes), before);
+  assert.throws(() => C.applyPaste(s, 'g2', 'd9', '1\t2'), /ultrapassa/);
+});
+test('validação Excel detecta duplicatas, vazios, valores inválidos e linhas exatas', () => {
+  const s = C.createState(), report = C.validateImport(s, [['Genótipo', 'Mosaico'], ['DUP', 2], [' dup ', 3], ['', 4], ['Válido', 8], ['Inválido', 0]], 'commercial');
+  assert.deepEqual(report.records.map(r => r.name), ['Válido']);
+  assert.ok(report.errors.some(e => e.row === 6 && e.column === 'Mosaico' && e.value === '0'));
+  assert.ok(report.errors.some(e => e.row === 4 && e.column === 'Genótipo'));
+  assert.ok(report.warnings[0].includes('ausentes'));
+});
+test('cabeçalhos normalizam espaços e caixa sem apagar pontuação nem unir Brusones', () => {
+  const s = C.createState(), valid = C.validateImport(s, [[' genótipo ', ' BRUSONE F. ', 'brusone e.'], ['Teste', 6, 8]], 'commercial');
+  assert.equal(valid.structuralError, false); assert.equal(valid.records[0].notes.d8, 6); assert.equal(valid.records[0].notes.d9, 8);
+  const invalid = C.validateImport(s, [['Genótipo', 'Brusone F'], ['Teste', 8]], 'commercial'); assert.equal(invalid.structuralError, true);
+  const duplicate = C.validateImport(s, [['Genótipo', 'Mosaico', ' mosaico '], ['Teste', 2, 3]], 'commercial'); assert.equal(duplicate.structuralError, true);
+});
+test('origem exige confirmação explícita e notas de pesquisa são armazenadas em comercial', () => {
+  const s = C.createState(), rows = [['Genótipo', 'Mosaico'], ['Novo', 2]];
+  assert.equal(C.validateImport(s, rows, '').structuralError, true);
+  const report = C.validateImport(s, rows, 'research'); C.applyImport(s, report); assert.equal(s.genotypes.at(-1).notes.d0, 8);
+});
+test('mesclagem preserva ordem e vazios; novos entram na ordem do arquivo', () => {
+  const s = C.createState(), oldNote = s.genotypes[0].notes.d0;
+  const report = C.validateImport(s, [['Genótipo', 'Mosaico'], ['Novo B', 6], [' exemplo  aurora ', null], ['Novo A', 7]], 'commercial');
+  C.applyImport(s, report); assert.equal(s.genotypes[0].notes.d0, oldNote);
+  assert.deepEqual(s.genotypes.map(g => g.name), ['EXEMPLO AURORA', 'EXEMPLO HORIZONTE', 'EXEMPLO VALE', 'Novo B', 'Novo A']);
+  C.applyImport(s, report, { clearEmpty: true }); assert.equal(s.genotypes[0].notes.d0, null);
+});
+test('importação de válidos e substituição exigem confirmação; substituição adota ordem do arquivo', () => {
+  const s = C.createState(), report = C.validateImport(s, [['Genótipo', 'Mosaico'], ['EXEMPLO VALE', 2], ['Novo', 5], ['Inválido', 0]], 'commercial');
+  assert.throws(() => C.applyImport(s, report), /explicitamente/);
+  assert.throws(() => C.applyImport(s, report, { mode: 'replace', validOnly: true }), /substituição/);
+  C.applyImport(s, report, { mode: 'replace', validOnly: true, replaceConfirmed: true });
+  assert.deepEqual(s.genotypes.map(g => g.name), ['EXEMPLO VALE', 'Novo']); assert.equal(s.genotypes[0].id, 'g2');
+  assert.equal(C.getNote(s.genotypes[0], 'd1'), null);
+});
+test('backup restaura IDs, notas, ordens, tema, escala e seleções sem perda', () => {
+  const s = C.createState(); s.theme = 'biotrigo'; s.scale = 'research'; s.genotypes.reverse(); s.radarOrder.reverse(); s.compare = false;
+  assert.deepEqual(C.validateState(JSON.parse(JSON.stringify(s))), s);
+});
+test('backup rejeita versões, notas e referências inválidas sem reparo silencioso', () => {
+  for (const mutate of [s => s.version = 4, s => s.genotypes[0].notes.d0 = 0, s => s.radarIds.push('missing'), s => s.genotypes[1].id = 'g0', s => s.diseases[0].id = '__proto__', s => s.nextStyle = -1, s => s.diseases[1].name = 'Mosaico']) {
+    const s = C.createState(); mutate(s); assert.throws(() => C.validateState(s), /Backup inválido/);
+  }
+});
+test('gráficos escapam nomes como texto e mantêm identidade durante seleção e reordenação', () => {
+  const s = C.createState(); s.genotypes[0].name = '<img src=x onerror=alert(1)>';
+  const before = Charts.styleFor(s.genotypes[0], C.THEMES.blue);
+  C.moveGenotype(s, 'g0', 1); s.radarIds.reverse();
+  assert.deepEqual(Charts.styleFor(s.genotypes[1], C.THEMES.blue), before);
+  const svg = Charts.radar(s).svg; assert.ok(svg.includes('&lt;img')); assert.ok(!svg.includes('<img'));
+});
+test('gráficos incluem títulos, fundos opacos, escala, classes, ausências e sentidos corretos', () => {
+  const s = C.createState(); s.scale = 'research'; s.theme = 'biotrigo';
+  const radar = Charts.radar(s).svg, bars = Charts.bars(s, 'g1');
+  assert.ok(radar.includes('fill="#FBF8EF"')); assert.ok(radar.includes('em direção ao centro'));
+  assert.ok(bars.includes('Sem dado')); assert.ok(bars.includes('Menor nota = maior resistência')); assert.ok(bars.includes('EXEMPLO HORIZONTE'));
+  assert.ok(bars.indexOf('>AR</text>') < bars.indexOf('>AS</text>'));
+  assert.ok(bars.includes('Nota 2 | MR/R') === false); // pesquisa 2 é R, nunca MR/R
+});
+test('Excel real exporta ordem manual, aba de escala, nove cores e validação inteira', async () => {
+  const s = C.createState(); C.moveGenotype(s, 'g2', -1); s.scale = 'research';
+  const wb = await X.createWorkbook(s), sheet = wb.getWorksheet('Notas');
+  assert.equal(sheet.getCell('A3').value, 'EXEMPLO VALE');
+  assert.equal(sheet.getCell('E2').value, 2); assert.equal(wb.getWorksheet('Instruções').getCell('B2').value, 'Pesquisa');
+  assert.equal(sheet.dataValidations.model['B2:B501'].type, 'whole');
+  assert.equal(sheet.getCell('E2').fill.fgColor.argb, 'FF' + C.HEAT[7].slice(1));
+});
+test('roundtrip XLSX nas duas escalas preserva o significado de todas as notas e os vazios', async () => {
+  for (const scale of ['commercial', 'research']) {
+    const source = C.createState(); source.scale = scale; source.genotypes.reverse();
+    const workbook = await X.createWorkbook(source), bytes = await workbook.xlsx.writeBuffer(), read = await X.readWorkbook(bytes);
+    assert.equal(read.detected, C.scaleName(scale));
+    const target = C.createState(), report = C.validateImport(target, read.rows, scale);
+    assert.equal(report.errors.length, 0); C.applyImport(target, report, { mode: 'replace', replaceConfirmed: true });
+    assert.deepEqual(target.genotypes.map(g => ({ name: g.name, notes: g.notes })), source.genotypes.map(g => ({ name: g.name, notes: g.notes })));
+  }
+});
+test('template real contém doenças na ordem atual, validação, nomes e notas vazias', async () => {
+  const s = C.createState(); s.diseases.reverse(); s.diseases[0].active = false;
+  const wb = await X.createWorkbook(s, true), sheet = wb.getWorksheet('Notas');
+  assert.equal(sheet.getCell('B1').value, 'Brusone F.'); assert.equal(sheet.getCell('B2').value, null);
+  assert.equal(sheet.getCell('A2').value, 'EXEMPLO AURORA');
+  assert.ok(wb.getWorksheet('Instruções'));
+});
