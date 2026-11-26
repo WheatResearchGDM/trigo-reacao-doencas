@@ -49,6 +49,8 @@ Os comprimentos das barras e os raios do radar representam a **nota da escala at
 - Por padrão, entram apenas doenças com notas para todos os selecionados. As omitidas são listadas. Com menos de três doenças em comum, uma mensagem substitui o radar.
 - **Configurar eixos** define as doenças incluídas e a ordem no sentido horário do radar, independentemente da matriz.
 - Cada gráfico de barras tem um seletor com busca. A chave **Comparar dois genótipos** mostra ou oculta o segundo gráfico. Suas escolhas independem do radar.
+- **Escolher doenças**, acima das barras, permite marcar quais doenças aparecem nos gráficos. A mesma seleção vale para os dois materiais e para as imagens exportadas, preservando a ordem atual. A matriz e o radar mantêm suas próprias configurações.
+- Dentro desse botão, **Somente com nota** seleciona as doenças avaliadas no material atual; com dois gráficos, exige nota nos dois genótipos. É um atalho aplicado às seleções atuais: use-o novamente depois de trocar materiais, se necessário. **Selecionar todas** recupera a lista completa e **Limpar seleção** remove todas das barras. A escolha é salva no navegador e no backup JSON. Backups anteriores continuam compatíveis e começam com todas as doenças selecionadas.
 - **Gerenciar doenças** permite adicionar, renomear, ordenar e desativar doenças. Desativar oculta a doença sem apagar as notas; reativar recupera sua exibição.
 - **Brusone F. e Brusone E. são campos distintos.** A aplicação nunca os une automaticamente.
 - O tema **Azul** ou **Biotrigo** pode ser trocado no cabeçalho. As cores aproximadas das referências, o heatmap e os estilos das séries ficam centralizados em `core.js`. As cores Biotrigo não são apresentadas como códigos oficiais certificados.
@@ -111,7 +113,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 24 testes de domínio/Excel. Para reproduzir também as 14 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 28 testes de domínio/Excel. Para reproduzir também as 17 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |
@@ -121,6 +123,7 @@ Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 
 | `excel.js` | Template, leitura e exportação de `.xlsx` |
 | `app.js` | Eventos, edição, diálogos, persistência e downloads |
 | `vendor/` | ExcelJS 4.4.0 e licença MIT, incluídos localmente |
+| `vendor/fonts/` | Montserrat local (regular, semibold e bold), licença OFL e fontes incorporadas nas exportações |
 | `server.cjs` | Servidor local opcional, limitado ao computador |
 | `tests/core.test.cjs` | Verificações automatizadas sem dependências adicionais |
 
@@ -138,3 +141,5 @@ Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 
 [ExcelJS 4.4.0](https://github.com/exceljs/exceljs/tree/v4.4.0), licença MIT em `vendor/EXCELJS-LICENSE.txt`. Distribuição obtida de `https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js`; esse endereço é apenas a origem do arquivo, não uma dependência em execução.
 
 SHA-256 do bundle: `7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9`.
+
+A interface e os gráficos usam **Montserrat**, distribuição `@fontsource/montserrat` 5.3.0, subconjunto Latin (inclui os caracteres do português), pesos 400, 600 e 700. Os arquivos WOFF2 e a licença SIL Open Font License 1.1 estão em `vendor/fonts/`. A fonte também é incorporada como dados nos SVGs usados para exportar SVG/PNG, sem depender de instalação da fonte no computador. A aplicação não consulta Google Fonts nem outros serviços de fonte durante o uso.

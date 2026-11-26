@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
-  else root.WheatCharts = factory(root.WheatCore);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'), require('./vendor/fonts/montserrat.js'));
+  else root.WheatCharts = factory(root.WheatCore, root.WheatFont);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (C, font) {
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
   function wrap(text, limit) {
@@ -20,7 +20,12 @@
     return `<text x="${x}" y="${y}" ${attrs}>${lines.map((line, i) => `<tspan x="${x}" dy="${i ? lineHeight : 0}">${esc(line)}</tspan>`).join('')}</text>`;
   }
   const styleFor = (g, theme) => ({ color: theme.series[g.style % 3], dash: ['', '7 4', '2 4', '10 3 2 3', '14 4', '4 3'][g.style % 6] });
-  const openSvg = (w, h, theme, title, description) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title + '. ' + description)}" font-family="Segoe UI, Arial, sans-serif" fill="${theme.text}"><title>${esc(title)}</title><desc>${esc(description)}</desc><rect width="${w}" height="${h}" fill="${theme.card}"/>`;
+  const openSvg = (w, h, theme, title, description) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title + '. ' + description)}" font-family="Montserrat, Segoe UI, Arial, sans-serif" fill="${theme.text}"><title>${esc(title)}</title><desc>${esc(description)}</desc><rect width="${w}" height="${h}" fill="${theme.card}"/>`;
+  function withEmbeddedFont(svg) {
+    if (!font?.faces?.length) throw new Error('A fonte Montserrat não carregou. Confira a pasta vendor/fonts e recarregue a página.');
+    const styles = font.faces.map(face => `@font-face{font-family:Montserrat;font-style:normal;font-weight:${face.weight};src:url("${face.dataUrl}") format("woff2");}`).join('');
+    return svg.replace('</desc>', `</desc><defs><style type="text/css"><![CDATA[${styles}]]></style></defs>`);
+  }
   function radar(state) {
     const { genotypes, diseases, omitted } = C.radarData(state), theme = C.THEMES[state.theme];
     if (!genotypes.length || diseases.length < 3) return { svg: null, reason: genotypes.length ? `Há ${diseases.length} doença(s) com notas em comum. Selecione ao menos três doenças com notas em todos os genótipos para formar o radar.` : 'Inclua um genótipo e selecione-o para visualizar o radar.', omitted };
@@ -60,7 +65,7 @@
     return { svg, omitted };
   }
   function bars(state, genotypeId, suffix = '0') {
-    const g = state.genotypes.find(item => item.id === genotypeId), theme = C.THEMES[state.theme], diseases = C.activeDiseases(state);
+    const g = state.genotypes.find(item => item.id === genotypeId), theme = C.THEMES[state.theme], diseases = C.barDiseases(state);
     if (!g || !diseases.length) return null;
     const w = 760, left = 190, right = 740, span = right - left, col = span / 9;
     const titleLines = wrap(g.name, 43);
@@ -96,5 +101,5 @@
     svg += text(w / 2, rowY + 51, 'AS: altamente suscetível · INT: intermediário · AR: altamente resistente', `font-size="11" text-anchor="middle" fill="${theme.muted}"`) + '</svg>';
     return svg;
   }
-  return { esc, wrap, styleFor, radar, bars };
+  return { esc, wrap, styleFor, radar, bars, withEmbeddedFont };
 });

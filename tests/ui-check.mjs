@@ -16,7 +16,7 @@ function makeWindow(saved) {
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
   if (saved) window.localStorage.setItem(C.STORAGE_KEY, saved);
-  for (const file of ['core.js', 'charts.js', 'excel.js', 'app.js']) window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
+  for (const file of ['vendor/fonts/montserrat.js', 'core.js', 'charts.js', 'excel.js', 'app.js']) window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
   return window;
 }
 let w = makeWindow();
@@ -90,6 +90,34 @@ check('sessão salva e restaurada mantém ordem, notas, tema e seleções', () =
   assert.equal(q('#theme').value, 'biotrigo'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8'); assert.equal(q('#compare').checked, false);
   assert.deepEqual([...d.querySelectorAll('#matrix tbody tr')].map(row => row.dataset.rowId), model.genotypes.map(g => g.id));
   previous.happyDOM.abort();
+});
+check('botão de doenças filtra as duas barras, preserva matriz e radar e trata seleção vazia', () => {
+  const fresh = C.createState(), previous = w; w = makeWindow(JSON.stringify(fresh)); d = w.document; previous.happyDOM.abort();
+  const matrix = q('#matrix').innerHTML, radar = q('#radar-chart').innerHTML;
+  click('#bar-diseases-btn'); assert.equal(q('#bar-diseases-dialog').open, true);
+  assert.equal(d.querySelectorAll('[data-bar-disease]').length, 10);
+  const box = q('[data-bar-disease="d6"]'); box.checked = false; box.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.ok(!q('#bar-chart-0').innerHTML.includes('Giberela')); assert.ok(!q('#bar-chart-1').innerHTML.includes('Giberela'));
+  assert.equal(q('#matrix').innerHTML, matrix); assert.equal(q('#radar-chart').innerHTML, radar);
+  assert.match(q('#bars-disease-count').textContent, /9 de 10/);
+  click('#bar-diseases-none'); assert.equal(q('#bar-chart-0 svg'), null); assert.equal(q('[data-export="bar0"]').disabled, true);
+  assert.match(q('#bar-chart-0').textContent, /Escolher doenças/);
+  click('#bar-diseases-all'); assert.equal(d.querySelectorAll('[data-bar-disease]:checked').length, 10); assert.ok(q('#bar-chart-0 svg'));
+});
+check('atalho somente com nota usa os materiais das barras e sobrevive à recarga', () => {
+  click('#bar-diseases-noted'); assert.equal(q('[data-bar-disease="d8"]').checked, false); assert.equal(q('[data-bar-disease="d9"]').checked, true);
+  assert.ok(!q('#bar-chart-0').innerHTML.includes('Brusone F.')); assert.ok(!q('#bar-chart-1').innerHTML.includes('Sem dado'));
+  w.dispatchEvent(new w.Event('pagehide')); const saved = w.localStorage.getItem(C.STORAGE_KEY), previous = w;
+  w = makeWindow(saved); d = w.document; previous.happyDOM.abort();
+  assert.match(q('#bars-disease-count').textContent, /9 de 10/); assert.ok(!q('#bar-chart-1').innerHTML.includes('Brusone F.'));
+  q('#compare').checked = false; q('#compare').dispatchEvent(new w.Event('change', { bubbles: true }));
+  click('#bar-diseases-btn'); click('#bar-diseases-noted'); assert.equal(q('[data-bar-disease="d8"]').checked, true);
+  assert.match(q('#bars-disease-count').textContent, /10 de 10/);
+});
+check('fonte local está disponível para exportação dos gráficos sem CDN', () => {
+  assert.equal(w.WheatFont.family, 'Montserrat');
+  const svg = w.WheatCharts.withEmbeddedFont(q('#bar-chart-0').innerHTML);
+  assert.match(svg, /data:font\/woff2;base64,/); assert.match(svg, /font-family="Montserrat/);
 });
 await w.happyDOM.abort();
 console.log(JSON.stringify({ checks: checks.length, result: 'passed', engine: 'Happy DOM 20.8.4; simulated DOM, not visual browser QA' }));

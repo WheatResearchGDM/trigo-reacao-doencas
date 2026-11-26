@@ -29,6 +29,14 @@
   const activeDiseases = state => state.diseases.filter(d => d.active);
   const visibleGenotypes = (state, search = '') => state.genotypes.filter(g => normalize(g.name).includes(normalize(search)));
   const getNote = (genotype, diseaseId) => genotype?.notes[diseaseId] ?? null;
+  const barDiseases = state => activeDiseases(state).filter(d => state.barIncluded.includes(d.id));
+  const barGenotypes = state => state.barIds.slice(0, state.compare ? 2 : 1).map(id => state.genotypes.find(g => g.id === id)).filter(Boolean);
+  function selectBarDiseasesWithNotes(state) {
+    const genotypes = barGenotypes(state);
+    state.barIncluded = state.diseases.filter(d => d.active
+      ? genotypes.length > 0 && genotypes.every(g => getNote(g, d.id) !== null)
+      : state.barIncluded.includes(d.id)).map(d => d.id);
+  }
   function parseNote(raw) {
     if (raw == null || (typeof raw === 'string' && raw.trim() === '')) return { valid: true, value: null };
     if (typeof raw !== 'number' && typeof raw !== 'string') return { valid: false, reason: 'Use um número inteiro de 1 a 9 ou deixe vazio.' };
@@ -41,7 +49,7 @@
     const values = [[7, 5, 7, 8, 5, 7, 5, 5, 6, 7], [7, 4, 5, 7, 6, 6, 4, 5, null, 7], [8, 6, 6, 8, null, 7, 6, 6, 5, null]];
     const genotypes = ['EXEMPLO AURORA', 'EXEMPLO HORIZONTE', 'EXEMPLO VALE'].map((name, i) => ({ id: 'g' + i, name, kind: i === 2 ? 'linhagem' : 'cultivar', example: true, style: i, notes: Object.fromEntries(diseases.map((d, j) => [d.id, values[i][j]])) }));
     const radarOrder = [6, 9, 8, 2, 1, 3, 5, 4, 0, 7].map(i => 'd' + i);
-    return { version: VERSION, diseases, genotypes, radarOrder, radarIncluded: [...radarOrder], nextStyle: 3, theme: 'blue', scale: 'commercial', radarIds: ['g0', 'g1'], barIds: ['g0', 'g1'], compare: true };
+    return { version: VERSION, diseases, genotypes, radarOrder, radarIncluded: [...radarOrder], barIncluded: diseases.map(d => d.id), nextStyle: 3, theme: 'blue', scale: 'commercial', radarIds: ['g0', 'g1'], barIds: ['g0', 'g1'], compare: true };
   }
   function validateName(name, items, exceptId) {
     const clean = displayName(name);
@@ -201,14 +209,17 @@
     }
     if (input.radarOrder.length !== diseaseIds.size || input.radarIds.length > 3 || !Array.isArray(input.barIds) || input.barIds.length !== 2 || input.barIds.some(id => id !== null && !genotypeIds.has(id))) fail('ordem ou seleções incompletas.');
     if (!Number.isSafeInteger(input.nextStyle) || input.nextStyle < 0 || input.genotypes.some(g => g.style >= input.nextStyle)) fail('identidade visual inválida.');
+    // Migração aditiva: sessões e backups anteriores exibiam todas as doenças.
+    const barIncluded = input.barIncluded === undefined ? [...diseaseIds] : input.barIncluded;
+    if (!Array.isArray(barIncluded) || new Set(barIncluded).size !== barIncluded.length || barIncluded.some(id => !diseaseIds.has(id))) fail('seleção inválida: barIncluded.');
     const clean = {
       version: VERSION, genotypes: input.genotypes.map(g => ({ id: g.id, name: g.name, kind: g.kind, style: g.style, example: g.example === true, notes: { ...g.notes } })),
       diseases: input.diseases.map(d => ({ id: d.id, name: d.name, active: d.active })),
-      radarOrder: [...input.radarOrder], radarIncluded: [...input.radarIncluded], radarIds: [...input.radarIds], barIds: [...input.barIds],
+      radarOrder: [...input.radarOrder], radarIncluded: [...input.radarIncluded], barIncluded: [...barIncluded], radarIds: [...input.radarIds], barIds: [...input.barIds],
       nextStyle: input.nextStyle, theme: input.theme, scale: input.scale, compare: input.compare
     };
     cleanSelections(clean);
     return clean;
   }
-  return { VERSION, STORAGE_KEY, CLASSES, CLASS_NAMES, HEAT, THEMES, normalize, displayName, uid, isNote, parseNote, toDisplay, toCommercial, classification, heatColor, scaleName, direction, activeDiseases, visibleGenotypes, getNote, createState, validateName, addGenotype, removeGenotype, moveGenotype, cleanSelections, selectRadar, radarData, applyPaste, validateImport, applyImport, validateState };
+  return { VERSION, STORAGE_KEY, CLASSES, CLASS_NAMES, HEAT, THEMES, normalize, displayName, uid, isNote, parseNote, toDisplay, toCommercial, classification, heatColor, scaleName, direction, activeDiseases, barDiseases, barGenotypes, selectBarDiseasesWithNotes, visibleGenotypes, getNote, createState, validateName, addGenotype, removeGenotype, moveGenotype, cleanSelections, selectRadar, radarData, applyPaste, validateImport, applyImport, validateState };
 });

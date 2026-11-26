@@ -6,7 +6,7 @@ Verificação realizada em 26/11/2026. Node.js 24.22.3 no Windows.
 
 Comando: `node --test tests/core.test.cjs`.
 
-**24 testes passaram, sem falhas.** Incluem arquivos `.xlsx` reais gerados e lidos novamente pela biblioteca incluída.
+**28 testes passaram, sem falhas.** Incluem arquivos `.xlsx` reais gerados e lidos novamente pela biblioteca incluída.
 
 | Grupo | Casos verificados |
 | --- | --- |
@@ -28,7 +28,9 @@ Comando: `node --test tests/core.test.cjs`.
 
 Todos os scripts passaram em `node --check`. O servidor local retornou HTTP 200 para a aplicação.
 
-Também passaram **14 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
+Também passaram **17 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. Incluem o novo botão de doenças, os atalhos de seleção, atualização simultânea das duas barras, preservação da matriz/radar, persistência após recarga e fonte disponível nas exportações. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
+
+Os testes de domínio adicionais verificam migração dos backups antigos, seleção vazia, IDs inválidos, ordem das doenças, renomeação, desativação/reativação sem perda de notas, filtro com um ou dois materiais e inclusão exata dos três arquivos Montserrat nas exportações SVG.
 
 Para reproduzi-las: `npm ci` e `npm run test:ui`. O código está em `tests/ui-check.mjs`.
 
@@ -37,6 +39,8 @@ Para reproduzi-las: `npm ci` e `npm run test:ui`. O código está em `tests/ui-c
 A prévia integrada do Codex não conseguiu anexar o navegador. A tentativa de inspeção pelo Edge foi interrompida pelo Computer Use porque a ferramenta não conseguiu identificar com segurança a URL ativa. Não há aprovação visual de desktop/tablet nem confirmação de download PNG pelo navegador nesta execução.
 
 Os SVGs são calculados pelo mesmo módulo usado na interface e na exportação. Foram rasterizados com resvg 2.6.2 em imagens de 3.000 px de largura. O radar azul/comercial e as barras Biotrigo/pesquisa foram inspecionados: títulos, legendas e rótulos íntegros, fundos opacos, gradientes e classes corretos. Essa inspeção dos gráficos não substitui a verificação do layout completo em navegador ou tablet físico.
+
+Após a alteração de fonte, o radar e as barras filtradas do tema Biotrigo foram novamente rasterizados e inspecionados, em 1.800 px de largura, usando os mesmos arquivos Montserrat da aplicação (pesos 400/600/700 convertidos de WOFF2 para TTF apenas no ambiente de verificação). Títulos e rótulos ficaram íntegros e legíveis; as barras omitiram a doença sem nota selecionada pelo filtro. O download PNG pelo navegador continua sem verificação visual automatizada.
 
 O layout tem pontos de adaptação em 1.100 px e 760 px: barras empilhadas, controles redistribuídos, matriz com rolagem horizontal, cabeçalho e identificação fixos. Essa adaptação está implementada, mas não foi certificada em tablet físico.
 

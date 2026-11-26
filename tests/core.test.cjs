@@ -164,3 +164,52 @@ test('template real contém doenças na ordem atual, validação, nomes e notas 
   assert.equal(sheet.getCell('A2').value, 'EXEMPLO AURORA');
   assert.ok(wb.getWorksheet('Instruções'));
 });
+
+test('sessões e backups antigos recebem seleção completa de barras sem alterar notas', () => {
+  const old = C.createState(); delete old.barIncluded;
+  const migrated = C.validateState(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(migrated.barIncluded, old.diseases.map(d => d.id));
+  assert.deepEqual(migrated.genotypes, old.genotypes);
+  migrated.barIncluded = ['d2', 'd0'];
+  assert.deepEqual(C.validateState(JSON.parse(JSON.stringify(migrated))).barIncluded, ['d2', 'd0']);
+  migrated.barIncluded = []; assert.deepEqual(C.validateState(migrated).barIncluded, []);
+  for (const invalid of [null, ['missing'], ['d0', 'd0']]) {
+    migrated.barIncluded = invalid; assert.throws(() => C.validateState(migrated), /barIncluded/);
+  }
+});
+test('filtro das barras preserva ordem, notas, matriz, radar e seletores de materiais', () => {
+  const state = C.createState(), before = JSON.stringify(state.genotypes), radar = Charts.radar(state).svg, barIds = [...state.barIds];
+  state.barIncluded = ['d8', 'd0'];
+  assert.deepEqual(C.barDiseases(state).map(d => d.id), ['d0', 'd8']);
+  for (const id of state.barIds) {
+    const svg = Charts.bars(state, id); assert.match(svg, /Mosaico/); assert.match(svg, /Brusone F\./); assert.ok(!svg.includes('Giberela'));
+  }
+  assert.equal(JSON.stringify(state.genotypes), before); assert.equal(Charts.radar(state).svg, radar); assert.deepEqual(state.barIds, barIds);
+  assert.equal(C.activeDiseases(state).length, 10);
+  state.diseases[0].name = 'Mosaico renomeado'; assert.match(Charts.bars(state, 'g0'), /Mosaico renomeado/);
+  state.diseases[0].active = false; assert.deepEqual(C.barDiseases(state).map(d => d.id), ['d8']);
+  state.diseases[0].active = true; assert.deepEqual(C.barDiseases(state).map(d => d.id), ['d0', 'd8']);
+  state.barIncluded = []; assert.equal(Charts.bars(state, 'g0'), null);
+});
+test('somente com nota considera um ou dois gráficos exibidos e não confunde Brusones', () => {
+  const state = C.createState();
+  C.selectBarDiseasesWithNotes(state);
+  assert.equal(state.barIncluded.length, 9); assert.ok(!state.barIncluded.includes('d8')); assert.ok(state.barIncluded.includes('d9'));
+  state.compare = false; C.selectBarDiseasesWithNotes(state); assert.equal(state.barIncluded.length, 10);
+  state.barIds[0] = 'g2'; C.selectBarDiseasesWithNotes(state);
+  assert.ok(!state.barIncluded.includes('d4')); assert.ok(!state.barIncluded.includes('d9')); assert.ok(state.barIncluded.includes('d8'));
+  state.genotypes = []; C.cleanSelections(state); C.selectBarDiseasesWithNotes(state); assert.deepEqual(state.barIncluded, []);
+});
+test('exportação SVG incorpora Montserrat local e respeita o filtro das barras', () => {
+  const fs = require('node:fs'), path = require('node:path'), font = require('../vendor/fonts/montserrat.js');
+  const state = C.createState(); state.barIncluded = ['d0'];
+  const svg = Charts.withEmbeddedFont(Charts.bars(state, 'g0'));
+  assert.match(svg, /font-family="Montserrat/); assert.match(svg, /@font-face/); assert.match(svg, /data:font\/woff2;base64,/);
+  assert.ok(!svg.includes('Giberela')); assert.match(svg, /Mosaico/);
+  assert.deepEqual(font.faces.map(face => face.weight), [400, 600, 700]);
+  for (const face of font.faces) {
+    const embedded = Buffer.from(face.dataUrl.split(',')[1], 'base64');
+    assert.deepEqual(embedded, fs.readFileSync(path.join(__dirname, `../vendor/fonts/montserrat-latin-${face.weight}-normal.woff2`)));
+    assert.equal(embedded.subarray(0, 4).toString(), 'wOF2');
+  }
+});

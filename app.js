@@ -77,9 +77,10 @@
     $$('[data-export="radar"]').forEach(button => { button.disabled = !result.svg; });
     $('#bars-section').classList.toggle('comparing', state.compare);
     $('#second-bar').hidden = !state.compare;
+    $('#bars-disease-count').textContent = `${C.barDiseases(state).length} de ${C.activeDiseases(state).length} doenças selecionadas`;
     [0, 1].forEach(index => {
       const svg = Charts.bars(state, state.barIds[index], String(index));
-      $(`#bar-chart-${index}`).innerHTML = svg || '<div class="empty-chart"><strong>Nenhum dado para exibir</strong><p>Cadastre um genótipo e mantenha ao menos uma doença ativa.</p></div>';
+      $(`#bar-chart-${index}`).innerHTML = svg || '<div class="empty-chart"><strong>Nenhum gráfico para exibir</strong><p>Selecione um genótipo e use “Escolher doenças” para incluir ao menos uma doença ativa.</p></div>';
       $$(`[data-export="bar${index}"]`).forEach(button => { button.disabled = !svg; });
     });
   }
@@ -128,6 +129,17 @@
     $('#add-disease-form').hidden = diseaseTab !== 'matrix';
   }
   function openDiseases(tab) { diseaseTab = tab; $('#disease-error').textContent = ''; renderDiseases(); $('#diseases-dialog').showModal(); }
+  function renderBarDiseases() {
+    const diseases = C.activeDiseases(state), genotypes = C.barGenotypes(state);
+    $('#bar-diseases-help').textContent = state.compare
+      ? 'A seleção vale para os dois gráficos. “Somente com nota” seleciona as doenças com avaliação nos dois genótipos atuais.'
+      : '“Somente com nota” seleciona as doenças com avaliação no genótipo atual.';
+    $('#bar-diseases-list').innerHTML = diseases.length ? diseases.map(d => {
+      const missing = genotypes.filter(g => C.getNote(g, d.id) === null);
+      const status = !genotypes.length ? 'Nenhum genótipo selecionado' : missing.length ? `Sem nota em ${missing.length} de ${genotypes.length} material(is)` : 'Com nota';
+      return `<label class="bar-disease-choice"><input type="checkbox" data-bar-disease="${esc(d.id)}" ${state.barIncluded.includes(d.id) ? 'checked' : ''}><span><strong>${esc(d.name)}</strong><small class="${missing.length ? 'missing-note' : ''}" title="${esc(missing.map(g => g.name).join(', '))}">${status}</small></span></label>`;
+    }).join('') : '<p class="helper">Nenhuma doença ativa. Cadastre ou reative doenças em “Gerenciar doenças”.</p>';
+  }
   function download(blob, name) {
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
@@ -180,8 +192,9 @@
     button.disabled = true;
     let objectUrl;
     try {
-      const svg = key === 'radar' ? Charts.radar(state).svg : Charts.bars(state, state.barIds[Number(key.slice(-1))], 'export');
+      let svg = key === 'radar' ? Charts.radar(state).svg : Charts.bars(state, state.barIds[Number(key.slice(-1))], 'export');
       if (!svg) throw new Error('Não há gráfico disponível para exportar.');
+      svg = Charts.withEmbeddedFont(svg);
       const genotype = key === 'radar' ? null : state.genotypes.find(g => g.id === state.barIds[Number(key.slice(-1))]);
       const name = fileName((genotype ? genotype.name : 'comparacao-radar') + '-' + C.scaleName(state.scale) + '-' + C.THEMES[state.theme].name);
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -268,6 +281,10 @@
     else if (input.matches('[data-radar-id]')) {
       try { C.selectRadar(state, input.dataset.radarId, input.checked); save(); renderCharts(); } catch (error) { toast(error.message, true); }
       renderRadarChoices();
+    } else if (input.matches('[data-bar-disease]')) {
+      const id = input.dataset.barDisease;
+      state.barIncluded = input.checked ? [...new Set([...state.barIncluded, id])] : state.barIncluded.filter(item => item !== id);
+      save(); renderCharts();
     } else if (input.matches('[data-disease-name]')) {
       const d = state.diseases.find(d => d.id === input.dataset.diseaseName);
       try { d.name = C.validateName(input.value, state.diseases, d.id); $('#disease-error').textContent = ''; changed(); input.value = d.name; } catch (error) { $('#disease-error').textContent = error.message; input.value = d.name; input.focus(); }
@@ -320,7 +337,7 @@
     try {
       if (state.diseases.length >= 200) throw new Error('Limite de 200 doenças atingido.');
       const disease = { id: C.uid('d'), name: C.validateName($('#new-disease').value, state.diseases), active: true };
-      state.diseases.push(disease); state.radarOrder.push(disease.id); state.radarIncluded.push(disease.id);
+      state.diseases.push(disease); state.radarOrder.push(disease.id); state.radarIncluded.push(disease.id); state.barIncluded.push(disease.id);
       $('#new-disease').value = ''; $('#disease-error').textContent = ''; changed(); renderDiseases();
     } catch (error) { $('#disease-error').textContent = error.message; }
   });
@@ -329,6 +346,10 @@
   $('#add-genotype-btn').addEventListener('click', () => openEditor());
   $('#diseases-btn').addEventListener('click', () => openDiseases('matrix'));
   $('#radar-config-btn').addEventListener('click', () => openDiseases('radar'));
+  $('#bar-diseases-btn').addEventListener('click', () => { renderBarDiseases(); $('#bar-diseases-dialog').showModal(); });
+  $('#bar-diseases-all').addEventListener('click', () => { state.barIncluded = state.diseases.map(d => d.id); save(); renderCharts(); renderBarDiseases(); });
+  $('#bar-diseases-noted').addEventListener('click', () => { C.selectBarDiseasesWithNotes(state); save(); renderCharts(); renderBarDiseases(); });
+  $('#bar-diseases-none').addEventListener('click', () => { state.barIncluded = []; save(); renderCharts(); renderBarDiseases(); });
   $('#help-btn').addEventListener('click', () => { $('.more-menu').open = false; $('#help-dialog').showModal(); });
   $('#template-btn').addEventListener('click', () => exportExcel(true));
   $('#export-excel-btn').addEventListener('click', () => exportExcel(false));
