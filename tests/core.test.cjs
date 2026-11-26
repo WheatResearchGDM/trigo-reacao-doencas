@@ -43,13 +43,16 @@ test('setas movem linha inteira, mantêm notas, seleções e identidade visual',
   assert.deepEqual(s.radarIds, radar); assert.deepEqual(s.barIds, bars);
   const roundtrip = C.validateState(JSON.parse(JSON.stringify(s))); assert.deepEqual(roundtrip.genotypes.map(g => g.id), ['g1', 'g0', 'g2']);
 });
-test('busca move apenas posições visíveis e preserva a ordem relativa dos ocultos', () => {
+test('busca por vários termos move apenas as posições visíveis', () => {
   const s = C.createState(); s.genotypes[0].name = 'A Visível'; s.genotypes[2].name = 'C Visível';
   const hidden = s.genotypes[1], ids = [...s.barIds];
-  assert.equal(C.moveGenotype(s, 'g0', -1, 'visível'), false);
-  assert.equal(C.moveGenotype(s, 'g0', 1, 'visível'), true);
+  const search = ' C VIS, , a visível, C VIS, ';
+  assert.deepEqual(C.visibleGenotypes(s, search).map(g => g.id), ['g0', 'g2']);
+  assert.equal(C.visibleGenotypes(s, ' , , ').length, 3);
+  assert.equal(C.moveGenotype(s, 'g0', -1, search), false);
+  assert.equal(C.moveGenotype(s, 'g0', 1, search), true);
   assert.deepEqual(s.genotypes.map(g => g.id), ['g2', 'g1', 'g0']); assert.equal(s.genotypes[1], hidden); assert.deepEqual(s.barIds, ids);
-  assert.equal(C.moveGenotype(s, 'g0', 1, 'visível'), false);
+  assert.equal(C.moveGenotype(s, 'g0', 1, search), false);
 });
 test('exclusão remove referências inválidas e aceita base vazia', () => {
   const s = C.createState(); C.removeGenotype(s, 'g0');

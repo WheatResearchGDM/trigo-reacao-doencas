@@ -74,10 +74,23 @@ check('barras têm seleção independente e comparação pode ser desativada', (
   assert.deepEqual([...d.querySelectorAll('[data-radar-id]:checked')].map(e => e.dataset.radarId), radar);
   q('#compare').checked = false; q('#compare').dispatchEvent(new w.Event('change', { bubbles: true })); assert.equal(q('#second-bar').hidden, true);
 });
-check('setas visíveis, busca e manutenção de notas na interface', () => {
-  fill('#matrix-search', 'EXEMPLO'); assert.equal(d.querySelectorAll('#matrix tbody tr').length, 3);
+check('busca de vários genótipos na matriz, no radar e nas barras', () => {
+  const search = 'Vale, aurora';
+  const listIds = (selector, dataKey) => [...d.querySelectorAll(selector)].map(item => item.dataset[dataKey]);
+  fill('#radar-search', search);
+  assert.deepEqual(listIds('[data-radar-id]', 'radarId'), ['g0', 'g2']);
+  assert.equal(q('#radar-count').textContent, '3 / 3');
+  fill('#radar-search', '');
+  click('[data-picker-open="0"]');
+  fill('#picker-search-0', search);
+  assert.deepEqual(listIds('[data-bar-select="0"]', 'genotype'), ['g0', 'g2']);
+  assert.match(q('#bar-chart-0').innerHTML, /EXEMPLO AURORA/);
+  fill('#matrix-search', search);
+  assert.deepEqual(listIds('#matrix tbody tr', 'rowId'), ['g0', 'g2']);
   assert.equal(q('[data-genotype="g0"][data-move="-1"]').disabled, true); assert.equal(q('[data-genotype="g2"][data-move="1"]').disabled, true);
   click('[data-genotype="g0"][data-move="1"]'); assert.equal(q('#matrix tbody tr:nth-child(2)').dataset.rowId, 'g0'); assert.equal(q('[data-g="g0"][data-d="d0"]').value, '8');
+  fill('#matrix-search', 'EXEMPLO');
+  assert.deepEqual(listIds('#matrix tbody tr', 'rowId'), ['g2', 'g1', 'g0']);
 });
 check('renomear genótipo preserva notas e seletores', () => {
   click('[data-edit="g0"]'); fill('#genotype-name', 'EXEMPLO AURORA RENOMEADO'); q('#editor-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));

@@ -27,7 +27,14 @@
   const scaleName = scale => scale === 'research' ? 'Pesquisa' : 'Comercial';
   const direction = scale => scale === 'research' ? 'Menor nota = maior resistência' : 'Maior nota = maior resistência';
   const activeDiseases = state => state.diseases.filter(d => d.active);
-  const visibleGenotypes = (state, search = '') => state.genotypes.filter(g => normalize(g.name).includes(normalize(search)));
+  function visibleGenotypes(state, search = '') {
+    const terms = String(search ?? '').split(',').map(normalize).filter(Boolean);
+    if (!terms.length) return state.genotypes.slice();
+    return state.genotypes.filter(genotype => {
+      const name = normalize(genotype.name);
+      return terms.some(term => name.includes(term));
+    });
+  }
   const getNote = (genotype, diseaseId) => genotype?.notes[diseaseId] ?? null;
   const orderedBarDiseases = state => state.barOrder.map(id => state.diseases.find(d => d.id === id)).filter(d => d?.active);
   const barDiseases = state => orderedBarDiseases(state).filter(d => state.barIncluded.includes(d.id));

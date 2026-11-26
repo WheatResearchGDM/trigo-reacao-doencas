@@ -21,6 +21,8 @@ A versão extraída funciona sem internet, inclusive para ler e gerar Excel e ex
 5. Use as **setas** para mover o genótipo com todas as suas notas. Com busca ativa, as setas trocam posições somente com o resultado visível anterior ou seguinte, mantendo as posições relativas dos demais materiais. Os seletores e o Excel respeitam a ordem manual.
 6. O **lápis** permite renomear e alterar o tipo. A **lixeira** pede confirmação pelo nome antes de excluir.
 
+Na matriz, na teia e nos seletores das barras, separe os nomes por vírgula para buscar vários genótipos de uma vez. Por exemplo, `Aurora, Vale` mostra os materiais cujo nome contém qualquer um desses termos, na ordem atual.
+
 Os genótipos e as doenças têm identificadores estáveis. Renomear ou reordenar não troca notas nem seleções entre materiais.
 
 ## Escalas e resistência
