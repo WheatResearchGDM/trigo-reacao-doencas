@@ -54,6 +54,7 @@
   function renderRadarChoices() {
     const search = $('#radar-search').value, genotypes = C.visibleGenotypes(state, search);
     $('#radar-count').textContent = state.radarIds.length + ' / 3';
+    $('#radar-clear-btn').disabled = state.radarIds.length === 0;
     $('#radar-choices').innerHTML = genotypes.length ? genotypes.map(g => {
       const selected = state.radarIds.includes(g.id), style = Charts.styleFor(g, C.THEMES[state.theme]);
       return `<label class="radar-choice ${selected ? 'selected' : ''}"><input type="checkbox" data-radar-id="${esc(g.id)}" ${selected ? 'checked' : ''}><span class="series-symbol" style="color:${style.color}" aria-hidden="true">${['●', '◉', '○'][g.style % 3]}</span><span><strong>${esc(g.name)}</strong><small>${g.example ? 'Exemplo fictício' : g.kind ? esc(g.kind) : 'Material cadastrado'}</small></span></label>`;
@@ -70,7 +71,8 @@
   }
   function renderCharts() {
     const result = Charts.radar(state);
-    $('#radar-chart').innerHTML = result.svg || `<div class="empty-chart"><strong>Dados insuficientes para o radar</strong><p>${esc(result.reason)}</p></div>`;
+    const radarStatus = state.radarIds.length ? 'Dados insuficientes para o radar' : 'Nenhum genótipo selecionado';
+    $('#radar-chart').innerHTML = result.svg || `<div class="empty-chart"><strong>${radarStatus}</strong><p>${esc(result.reason)}</p></div>`;
     $$('[data-export="radar"]').forEach(button => { button.disabled = !result.svg; });
     $('#bars-section').classList.toggle('comparing', state.compare);
     $('#second-bar').hidden = !state.compare;
@@ -355,6 +357,13 @@
   $('#add-genotype-btn').addEventListener('click', () => openEditor());
   $('#diseases-btn').addEventListener('click', () => openDiseases('matrix'));
   $('#radar-config-btn').addEventListener('click', () => openDiseases('radar'));
+  $('#radar-clear-btn').addEventListener('click', () => {
+    state.radarIds = [];
+    save();
+    renderRadarChoices();
+    renderCharts();
+    $('#radar-search').focus();
+  });
   $('#bar-diseases-btn').addEventListener('click', () => { renderBarDiseases(); $('#bar-diseases-dialog').showModal(); });
   $('#bar-diseases-all').addEventListener('click', () => { state.barIncluded = state.diseases.map(d => d.id); save(); renderCharts(); renderBarDiseases(); });
   $('#bar-diseases-noted').addEventListener('click', () => { C.selectBarDiseasesWithNotes(state); save(); renderCharts(); renderBarDiseases(); });

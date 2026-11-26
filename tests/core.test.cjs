@@ -60,10 +60,13 @@ test('exclusão remove referências inválidas e aceita base vazia', () => {
   C.removeGenotype(s, 'g1'); C.removeGenotype(s, 'g2'); assert.deepEqual(s.radarIds, []); assert.deepEqual(s.barIds, [null, null]);
   assert.doesNotThrow(() => C.validateState(s));
 });
-test('radar aceita 1, 2 e 3, bloqueia o quarto e mantém seleção mínima', () => {
+test('radar permite seleção vazia, preserva essa escolha e bloqueia o quarto material', () => {
   const s = C.createState(); C.selectRadar(s, 'g1', false); assert.equal(s.radarIds.length, 1);
-  assert.throws(() => C.selectRadar(s, 'g0', false), /pelo menos/);
-  C.selectRadar(s, 'g1', true); C.selectRadar(s, 'g2', true); const g = C.addGenotype(s, 'QUARTO');
+  C.selectRadar(s, 'g0', false);
+  assert.deepEqual(C.validateState(s).radarIds, []);
+  const g = C.addGenotype(s, 'QUARTO');
+  assert.deepEqual(s.radarIds, []);
+  C.selectRadar(s, 'g0', true); C.selectRadar(s, 'g1', true); C.selectRadar(s, 'g2', true);
   assert.throws(() => C.selectRadar(s, g.id, true), /máximo 3/); assert.equal(s.radarIds.length, 3);
 });
 test('radar omite ausências e exige três doenças; Brusone F. e E. continuam distintas', () => {

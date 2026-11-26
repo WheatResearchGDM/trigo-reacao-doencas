@@ -47,7 +47,7 @@ Os comprimentos das barras e os raios do radar representam a **nota da escala at
 
 ## Comparar materiais e configurar doenças
 
-- Selecione **de 1 a 3 genótipos** no radar. A busca não altera as escolhas já feitas. Um quarto material é bloqueado com mensagem.
+- Selecione **até 3 genótipos** na teia. Use **Desmarcar todos** para zerar a seleção, inclusive dos materiais fora do filtro atual. Um quarto material é bloqueado com mensagem.
 - Por padrão, entram apenas doenças com notas para todos os selecionados. As omitidas são listadas. Com menos de três doenças em comum, uma mensagem substitui o radar.
 - **Ordenar vértices**, no card da teia, permite escolher as doenças e usar as setas para definir a sequência no sentido horário. A primeira doença incluída e com notas em comum ocupa o topo. Essa ordem é independente das barras e da matriz.
 - Cada gráfico de barras tem um seletor com busca. A chave **Comparar dois genótipos** mostra ou oculta o segundo gráfico. Suas escolhas independem do radar.
@@ -117,7 +117,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 33 testes de domínio/Excel. Para reproduzir também as 21 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 33 testes de domínio/Excel. Para reproduzir também as 22 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |

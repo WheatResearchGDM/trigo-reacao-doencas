@@ -31,7 +31,11 @@
   }
   function radar(state) {
     const { genotypes, diseases, omitted } = C.radarData(state), theme = C.THEMES[state.theme];
-    if (!genotypes.length || diseases.length < 3) return { svg: null, reason: genotypes.length ? `Há ${diseases.length} doença(s) com notas em comum. Selecione ao menos três doenças com notas em todos os genótipos para formar o radar.` : 'Inclua um genótipo e selecione-o para visualizar o radar.', omitted };
+    if (!genotypes.length) {
+      const reason = state.genotypes.length ? 'Marque um genótipo na lista para visualizar a teia.' : 'Inclua um genótipo e selecione-o para visualizar a teia.';
+      return { svg: null, reason, omitted };
+    }
+    if (diseases.length < 3) return { svg: null, reason: `Há ${diseases.length} doença(s) com notas em comum. Selecione ao menos três doenças com notas em todos os genótipos para formar o radar.`, omitted };
     const w = 940, legend = [];
     let y = 58;
     genotypes.forEach(g => {

@@ -16,7 +16,7 @@ Comando: `node --test tests/core.test.cjs`.
 | Cadastro | Inclusão com notas vazias no final, nomes duplicados/vazios rejeitados, renomeação preservando ID |
 | Ordenação | Linha inteira e notas preservadas, limites das setas, busca com itens ocultos, seleções e identidade visual mantidas, ordem após serialização e restauração |
 | Exclusão | Remoção de referências inválidas; exclusão de todos os materiais aceita sem referências órfãs |
-| Radar | 1, 2 e 3 materiais; quarto bloqueado; doenças com ausência omitidas; mínimo de três eixos; Brusone F. e E. separadas |
+| Radar | Seleção de zero a três materiais; quarto bloqueado; doenças com ausência omitidas; mínimo de três eixos; Brusone F. e E. separadas |
 | Doenças | Ordem independente do radar; desativação sem perda das notas |
 | Colagem | Blocos com tabulações e quebras de linha; conversão da pesquisa; vazios; rejeição atômica de blocos inválidos ou fora dos limites |
 | Importação | Confirmação de origem; duplicatas e nomes vazios; linha/coluna/valor dos erros; normalização de caixa/espaços sem remover pontuação; cabeçalhos desconhecidos/duplicados |
@@ -28,7 +28,7 @@ Comando: `node --test tests/core.test.cjs`.
 
 Todos os scripts passaram em `node --check`. O servidor local retornou HTTP 200 para a aplicação.
 
-Também passaram **21 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. Incluem o botão de doenças, os atalhos de seleção, atualização simultânea das duas barras, preservação da matriz/radar, persistência após recarga, fonte disponível nas exportações e importação com GID oculto na interface. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
+Também passaram **22 verificações da interface em DOM simulado (Happy DOM 20.8.4)**: inicialização dos três gráficos, atualização imediata após edição, preservação de cor entre escalas, rejeição de nota inválida, recuperação com Escape, conversão de edição na pesquisa, ausências, tema, inclusão e foco, bloqueio do quarto material, seletores de barras independentes, busca/setas, renomeação, desativação/reativação de doenças, confirmação de exclusão e recarga da sessão. Incluem o botão de doenças, os atalhos de seleção, atualização simultânea das duas barras, preservação da matriz/radar, fonte nas exportações, importação com GID oculto e limpeza da seleção da teia com busca ativa e recarga. São verificações de eventos e elementos, sem renderização visual de navegador. Os diálogos e a rolagem são simulados no teste.
 
 Os testes de domínio adicionais verificam migração dos backups antigos, seleção vazia, IDs inválidos, ordem das doenças, renomeação, desativação/reativação sem perda de notas, filtro com um ou dois materiais e inclusão exata dos três arquivos Montserrat nas exportações SVG.
 

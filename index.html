@@ -11,10 +11,10 @@
   <link rel="preload" href="vendor/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script defer src="vendor/exceljs-4.4.0.min.js"></script>
   <script defer src="vendor/fonts/montserrat.js"></script>
-  <script defer src="core.js?v=20261126-6"></script>
-  <script defer src="charts.js?v=20261126-4"></script>
+  <script defer src="core.js?v=20261126-7"></script>
+  <script defer src="charts.js?v=20261126-7"></script>
   <script defer src="excel.js?v=20261126-5"></script>
-  <script defer src="app.js?v=20261126-6"></script>
+  <script defer src="app.js?v=20261126-7"></script>
 </head>
 <body>
   <a class="skip-link" href="#matrix-section">Ir para a matriz de notas</a>
@@ -37,7 +37,16 @@
     <div class="overview"><div class="overview-stats" id="stats"></div><span id="example-banner" class="example-badge">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span></div>
     <section class="card radar-card" aria-labelledby="radar-heading">
       <div class="card-heading"><div><p class="eyebrow">PERFIL DE RESISTÊNCIA</p><h2 id="radar-heading">Comparação de genótipos</h2></div><div class="action-group"><button class="button subtle" id="radar-config-btn">Ordenar vértices</button><button class="button export" data-export="radar" data-format="svg" title="Exportar radar em SVG">SVG</button><button class="button export" data-export="radar" data-format="png" title="Exportar radar em PNG de alta resolução">PNG</button></div></div>
-      <div class="radar-layout"><aside class="radar-sidebar"><label for="radar-search" class="field-label">Genótipos no radar <span id="radar-count" class="count-tag"></span></label><input id="radar-search" type="search" placeholder="Ex.: Aurora, Vale" aria-describedby="genotype-search-help" autocomplete="off"><div id="radar-choices" class="radar-choices"></div><p class="helper">Selecione de 1 a 3 materiais.<br>A identidade visual acompanha o genótipo.</p></aside><div class="radar-visual"><div id="radar-chart" class="chart-container"></div></div></div>
+      <div class="radar-layout">
+        <aside class="radar-sidebar">
+          <label for="radar-search" class="field-label">Genótipos no radar <span id="radar-count" class="count-tag" aria-live="polite"></span></label>
+          <input id="radar-search" type="search" placeholder="Ex.: Aurora, Vale" aria-describedby="genotype-search-help" autocomplete="off">
+          <div id="radar-choices" class="radar-choices"></div>
+          <button type="button" id="radar-clear-btn" class="button subtle" aria-controls="radar-choices radar-chart">Desmarcar todos</button>
+          <p class="helper">Selecione até 3 materiais.<br>A identidade visual acompanha o genótipo.</p>
+        </aside>
+        <div class="radar-visual"><div id="radar-chart" class="chart-container"></div></div>
+      </div>
     </section>
     <div class="section-heading"><div><p class="eyebrow">LEITURA POR MATERIAL</p><h2>Notas por doença</h2><p id="bars-disease-count" class="helper" aria-live="polite"></p></div><div class="bars-heading-actions"><button id="bar-diseases-btn" class="button" aria-haspopup="dialog">Escolher e ordenar doenças</button><label class="switch-label"><input id="compare" type="checkbox" role="switch"><span class="switch-track"></span>Comparar dois genótipos</label></div></div>
     <section id="bars-section" class="bars-layout" aria-label="Gráficos de barras">

@@ -86,7 +86,6 @@
   function cleanSelections(state) {
     const ids = new Set(state.genotypes.map(g => g.id));
     state.radarIds = state.radarIds.filter(id => ids.has(id)).slice(0, 3);
-    if (!state.radarIds.length && state.genotypes.length) state.radarIds = [state.genotypes[0].id];
     state.barIds = [0, 1].map(i => ids.has(state.barIds[i]) ? state.barIds[i] : state.genotypes[i]?.id || state.genotypes[0]?.id || null);
   }
   function removeGenotype(state, id) {
@@ -107,7 +106,6 @@
       if (state.radarIds.length >= 3) throw new Error('Selecione no máximo 3 genótipos no radar.');
       state.radarIds.push(id);
     } else if (!selected) {
-      if (state.radarIds.length === 1 && state.radarIds[0] === id) throw new Error('Mantenha pelo menos 1 genótipo no radar.');
       state.radarIds = state.radarIds.filter(item => item !== id);
     }
   }
