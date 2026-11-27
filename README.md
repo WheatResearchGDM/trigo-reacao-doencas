@@ -7,10 +7,9 @@ Os três materiais iniciais (**EXEMPLO AURORA, EXEMPLO HORIZONTE e EXEMPLO VALE*
 ## Abrir
 
 - **GitHub Pages:** acesse o endereço publicado do repositório.
-- **No computador:** baixe o ZIP do repositório, extraia a pasta inteira e abra `index.html` no Edge, Chrome ou Firefox atualizado. Mantenha a pasta `vendor` junto dos demais arquivos.
-- **Servidor local opcional:** com Node.js 20 ou superior, execute `node server.cjs` nesta pasta e abra `http://127.0.0.1:4173`. Interrompa o servidor com Ctrl+C.
+- **No computador:** extraia o ZIP inteiro. Com Node.js 20 ou superior, execute `node server.cjs` na pasta e abra `http://127.0.0.1:4173`. Interrompa o servidor com Ctrl+C.
 
-A versão extraída funciona sem internet, inclusive para ler e gerar Excel e exportar gráficos. Para acessar a versão hospedada é necessária conexão; não há service worker nem garantia de acesso offline à URL hospedada. Alguns navegadores restringem o armazenamento de páginas abertas por `file://`; use o servidor local ou o GitHub Pages se aparecer um aviso de salvamento.
+Com o servidor local e o arquivo criptografado na pasta, a abertura por senha e os recursos de Excel e gráficos funcionam sem internet. Para acessar a versão hospedada é necessária conexão.
 
 ## Preencher e organizar
 
@@ -102,7 +101,9 @@ Os dados são salvos automaticamente em `localStorage`. O indicador de salvament
 
 ## Publicação no GitHub Pages
 
-A **Lista fixa com senha** abre uma base de consulta separada da base local. Somente o arquivo `lista-fixa.enc.json`, criptografado com AES-256-GCM, é publicado. A senha é usada no navegador para abrir a lista. Nomes, GIDs e notas da lista aberta ficam em memória até bloquear ou sair da página. Gráficos exportados enquanto a lista está aberta podem incluir os nomes.
+O endereço principal pede a senha antes de abrir a **lista fixa** para consulta. A rota antiga `?lista=fixa` também funciona. A opção **Base local** pede a mesma senha antes de mostrar ou editar a cópia salva no navegador. O bloqueio da base local controla a exibição no app. O armazenamento local existente continua no mesmo formato.
+
+Os dados publicados ficam em `lista-fixa.enc.json`, criptografado com AES-256-GCM. A senha é usada no navegador para abrir a lista. Nomes, GIDs e notas da lista aberta ficam em memória até bloquear ou sair da página. Gráficos exportados enquanto a lista está aberta podem incluir os nomes.
 
 Para preparar uma lista, execute localmente `node scripts/preparar-lista-fixa.cjs PLANILHA.xlsx commercial SENHA.txt` (use `research` para a escala Pesquisa). Informe um caminho de senha fora do repositório. A ferramenta gera uma senha aleatória e o arquivo criptografado. Publique apenas o arquivo `lista-fixa.enc.json` e compartilhe a senha por um canal interno. Para gerar outra versão, prepare-a em uma cópia do repositório sem o arquivo criptografado existente. Uma senha nova protege a versão nova. Cópias antigas continuam acessíveis com a senha anterior.
 
@@ -121,7 +122,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 34 testes de domínio/Excel. Para reproduzir também as 23 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 34 testes de domínio/Excel. Para reproduzir também as 24 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |

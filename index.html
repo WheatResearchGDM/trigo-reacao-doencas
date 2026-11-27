@@ -15,30 +15,30 @@
   <script defer src="charts.js?v=20261126-7"></script>
   <script defer src="excel.js?v=20261126-5"></script>
   <script defer src="fixed-list.js?v=20261127-1"></script>
-  <script defer src="app.js?v=20261127-1"></script>
+  <script defer src="app.js?v=20261127-2"></script>
 </head>
 <body>
-  <a class="skip-link" href="#matrix-section">Ir para a matriz de notas</a>
+  <a class="skip-link" href="#matrix-section" hidden>Ir para a matriz de notas</a>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Wheat Research, início"><img src="favicon.svg" alt="" width="38" height="38"><span>WHEAT<span class="brand-sub">RESEARCH</span></span></a>
     <div class="topbar-caption">MELHORAMENTO DE TRIGO <span class="separator">/</span> FENOTIPAGEM</div>
-    <span id="save-status" class="save-status" role="status">Salvo neste navegador</span>
+    <span id="save-status" class="save-status" role="status">Acesso bloqueado</span>
   </header>
   <main id="fixed-access" hidden>
     <section class="card fixed-list-entry" aria-labelledby="fixed-title">
       <div class="card-heading"><h1 id="fixed-title">Lista fixa de genótipos</h1></div>
       <form id="fixed-form" class="fixed-list-form">
-        <label for="fixed-password">Senha da lista</label>
+        <label for="fixed-password">Senha de acesso</label>
         <input id="fixed-password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="128" aria-describedby="fixed-error">
         <p id="fixed-error" class="error-text" role="alert"></p>
         <div class="action-group">
-          <button id="fixed-submit" class="button primary" type="submit">Abrir lista</button>
-          <a class="button subtle" href="./">Voltar à base local</a>
+          <button id="fixed-submit" class="button primary" type="submit" disabled>Abrir lista</button>
+          <a id="fixed-alt" class="button subtle" href="?lista=local">Base local</a>
         </div>
       </form>
     </section>
   </main>
-  <main id="app-content">
+  <main id="app-content" hidden>
     <p id="genotype-search-help" class="sr-only">Separe os nomes dos genótipos por vírgula.</p>
     <div id="storage-warning" class="alert danger" hidden></div>
     <section class="page-heading" aria-labelledby="page-title">
@@ -50,10 +50,9 @@
       <div class="action-group"><button id="template-btn" class="button" type="button">Baixar template Excel</button><button id="import-btn" class="button primary" type="button"><span aria-hidden="true">＋</span> Importar Excel</button><button id="export-excel-btn" class="button" type="button">Exportar dados Excel</button><details class="more-menu"><summary class="button" aria-label="Mais opções de backup">Backup <span aria-hidden="true">⋮</span></summary><div class="menu-panel"><button id="backup-btn" type="button">Baixar backup JSON</button><button id="restore-btn" type="button">Restaurar backup JSON</button><button id="help-btn" type="button">Como usar</button></div></details></div>
     </section>
     <div class="fixed-list-tools">
-      <a id="fixed-link" class="button" href="?lista=fixa">Lista fixa com senha</a>
-      <div id="fixed-nav" class="action-group" hidden>
-        <button id="fixed-lock" class="button" type="button">Bloquear lista</button>
-        <a class="button subtle" href="./">Voltar à base local</a>
+      <div class="action-group">
+        <button id="fixed-lock" class="button" type="button">Bloquear acesso</button>
+        <a id="fixed-view-link" class="button subtle" href="?lista=local">Base local</a>
       </div>
     </div>
     <div class="overview"><div class="overview-stats" id="stats"></div><span id="example-banner" class="example-badge">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span></div>

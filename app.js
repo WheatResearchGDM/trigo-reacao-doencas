@@ -3,17 +3,20 @@
   'use strict';
   const C = window.WheatCore, Charts = window.WheatCharts, X = window.WheatExcel;
   const $ = selector => document.querySelector(selector), $$ = selector => [...document.querySelectorAll(selector)], esc = Charts.esc;
-  const fixedMode = new URLSearchParams(window.location.search).get('lista') === 'fixa';
-  let state, saveTimer, toastTimer, editingId = null, diseaseTab = 'matrix', pendingImport = null, pendingConfirmation = null;
-  let startupError = null, storageProtected = false, fixedAttempt = 0;
-  try {
-    if (!fixedMode) {
+  const fixedMode = new URLSearchParams(window.location.search).get('lista') !== 'local';
+  let state = null, saveTimer, toastTimer, editingId = null, diseaseTab = 'matrix', pendingImport = null, pendingConfirmation = null;
+  let startupError = null, storageProtected = false, accessAttempt = 0;
+  function loadLocalState() {
+    startupError = null;
+    storageProtected = false;
+    try {
       const raw = localStorage.getItem(C.STORAGE_KEY);
-      state = raw ? C.validateState(JSON.parse(raw)) : C.createState();
+      return raw ? C.validateState(JSON.parse(raw)) : C.createState();
+    } catch (error) {
+      storageProtected = true;
+      startupError = 'Não foi possível restaurar a sessão: ' + error.message + ' Os dados anteriores não serão sobrescritos. Use Backup → Restaurar para carregar um backup válido; você também pode exportar a sessão atual.';
+      return C.createState();
     }
-  } catch (error) {
-    state = C.createState(); storageProtected = true;
-    startupError = 'Não foi possível restaurar a sessão: ' + error.message + ' Os dados anteriores não serão sobrescritos. Use Backup → Restaurar para carregar um backup válido; você também pode exportar a sessão atual.';
   }
   function toast(message, error = false) {
     const element = $('#toast'); clearTimeout(toastTimer);
@@ -22,7 +25,7 @@
   }
   function writeStorage() {
     clearTimeout(saveTimer);
-    if (fixedMode || storageProtected) return;
+    if (!state || fixedMode || storageProtected) return;
     try {
       localStorage.setItem(C.STORAGE_KEY, JSON.stringify(state));
       $('#save-status').textContent = 'Salvo neste navegador'; $('#save-status').classList.remove('failed');
@@ -34,7 +37,7 @@
     }
   }
   function save() {
-    if (fixedMode || storageProtected) return;
+    if (!state || fixedMode || storageProtected) return;
     clearTimeout(saveTimer); $('#save-status').textContent = 'Salvando…';
     saveTimer = setTimeout(writeStorage, 180);
   }
@@ -113,59 +116,73 @@
     $('#heat-legend').innerHTML = `<div class="heat-cells">${C.HEAT.map((color, i) => `<span style="background:${color}" title="Nota ${C.toDisplay(i + 1, state.scale)} · ${C.CLASSES[i]} · ${C.CLASS_NAMES[i]} · ${C.scaleName(state.scale)}">${C.toDisplay(i + 1, state.scale)}</span>`).join('')}</div><div class="heat-labels"><span>Pior reação · AS</span><span>Melhor reação · AR</span></div>`;
   }
   function render() { applyTheme(); renderStats(); renderRadarChoices(); [0, 1].forEach(renderPicker); renderCharts(); renderMatrix(); }
-  function lockFixedList(focus = true) {
-    fixedAttempt++;
+  function lockAccess(focus = true) {
+    accessAttempt++;
     $('#app-content').hidden = true;
     $('.skip-link').hidden = true;
     $('#fixed-access').hidden = false;
     $('#fixed-password').value = '';
     $('#fixed-submit').disabled = false;
     $('#fixed-error').textContent = '';
-    $('#save-status').textContent = 'Lista fixa bloqueada';
+    $('#save-status').textContent = fixedMode ? 'Lista fixa bloqueada' : 'Base local bloqueada';
+    $('#save-status').classList.remove('failed');
     if (state) {
       state = null;
+      pendingImport = null;
+      pendingConfirmation = null;
+      editingId = null;
       $$('dialog[open]').forEach(dialog => dialog.close());
       ['matrix', 'radar-choices', 'radar-chart', 'bar-picker-0', 'bar-picker-1', 'bar-chart-0',
-        'bar-chart-1', 'bar-diseases-list', 'disease-list'].forEach(id => $('#' + id).replaceChildren());
-      $('#matrix-search').value = '';
-      $('#radar-search').value = '';
-      $('#toast').textContent = '';
+        'bar-chart-1', 'bar-diseases-list', 'disease-list', 'import-report', 'import-file-name',
+        'confirm-message', 'cell-error', 'editor-error', 'storage-warning', 'toast'
+      ].forEach(id => $('#' + id).replaceChildren());
+      ['matrix-search', 'radar-search', 'genotype-name', 'new-disease', 'excel-file', 'backup-file']
+        .forEach(id => { $('#' + id).value = ''; });
+      $('#storage-warning').hidden = true;
       $('#toast').hidden = true;
     }
     if (focus) $('#fixed-password').focus();
   }
 
-  async function unlockFixedList(event) {
+  async function unlockAccess(event) {
     event.preventDefault();
     const submit = $('#fixed-submit');
-    if (!fixedMode || submit.disabled) return;
+    if (state || submit.disabled) return;
     const input = $('#fixed-password');
     const password = input.value;
     input.value = '';
-    const attempt = ++fixedAttempt;
+    const attempt = ++accessAttempt;
     submit.disabled = true;
     $('#fixed-error').textContent = '';
-    $('#save-status').textContent = 'Abrindo lista fixa…';
+    $('#save-status').textContent = fixedMode ? 'Abrindo lista fixa…' : 'Abrindo base local…';
     try {
       if (!window.crypto?.subtle) throw new Error('Abra a lista por HTTPS em um navegador compatível.');
       const response = await fetch('lista-fixa.enc.json', { cache: 'no-store', redirect: 'error' });
       if (!response.ok) throw new Error('Não foi possível carregar a lista fixa.');
       const payload = await response.json();
       const opened = await window.WheatFixedList.open(payload, password);
-      if (attempt !== fixedAttempt) return;
-      state = C.validateState(opened);
+      if (attempt !== accessAttempt) return;
+      state = fixedMode ? C.validateState(opened) : loadLocalState();
       render();
       $('#fixed-access').hidden = true;
       $('#app-content').hidden = false;
       $('.skip-link').hidden = false;
-      $('#save-status').textContent = 'Lista fixa · somente leitura';
+      if (fixedMode) $('#save-status').textContent = 'Lista fixa · somente leitura';
+      else if (startupError) {
+        $('#storage-warning').textContent = startupError;
+        $('#storage-warning').hidden = false;
+        $('#save-status').textContent = 'Sessão não restaurada';
+      } else writeStorage();
+      if (!fixedMode) {
+        try { X.check(); } catch (error) { toast(error.message, true); }
+      }
       $('#fixed-lock').focus();
     } catch (error) {
-      if (attempt !== fixedAttempt) return;
-      lockFixedList();
+      if (attempt !== accessAttempt) return;
+      lockAccess();
       $('#fixed-error').textContent = error.message;
     } finally {
-      if (attempt === fixedAttempt) submit.disabled = false;
+      if (attempt === accessAttempt) submit.disabled = false;
     }
   }
   function openEditor(id = null) {
@@ -215,29 +232,34 @@
   const dateTag = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
   const fileName = name => name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-').slice(0, 100);
   async function exportExcel(template) {
+    if (!state || fixedMode) return;
+    const attempt = accessAttempt;
     const button = template ? $('#template-btn') : $('#export-excel-btn');
     button.disabled = true;
     try {
       const workbook = await X.createWorkbook(state, template), buffer = await workbook.xlsx.writeBuffer();
+      if (attempt !== accessAttempt) return;
       download(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${template ? 'template' : 'notas'}-trigo-${C.scaleName(state.scale).toLowerCase()}-${dateTag()}.xlsx`);
       toast(template ? 'Template Excel pronto. Confira a escala na aba Instruções.' : 'Excel exportado na ordem manual e na escala atual.');
-    } catch (error) { toast('Falha ao gerar Excel: ' + error.message, true); }
+    } catch (error) { if (attempt === accessAttempt) toast('Falha ao gerar Excel: ' + error.message, true); }
     finally { button.disabled = false; }
   }
   async function readExcel(file) {
-    if (!file) return;
+    if (!file || !state || fixedMode) return;
+    const attempt = accessAttempt;
     try {
       if (!/\.xlsx$/i.test(file.name)) throw new Error('Escolha um arquivo .xlsx.');
       if (file.size > 20 * 1024 * 1024) throw new Error('O limite por arquivo é de 20 MB.');
       toast('Lendo arquivo Excel…');
       const data = await X.readWorkbook(await file.arrayBuffer());
+      if (attempt !== accessAttempt) return;
       pendingImport = { ...data, name: file.name, report: null };
       $('#import-file-name').textContent = file.name;
       $('#import-detected').textContent = data.detected ? `O arquivo declara escala “${data.detected}”. Confirme a escala abaixo antes de importar.` : 'O arquivo não declara uma escala reconhecida. Confirme a escala de origem abaixo.';
       $('#import-scale').value = ''; $('#import-mode').value = 'merge';
       ['clear-empty', 'replace-confirm', 'valid-only'].forEach(id => { $('#' + id).checked = false; });
       renderImport(); if (!$('#import-dialog').open) $('#import-dialog').showModal();
-    } catch (error) { toast('Não foi possível abrir o Excel: ' + error.message, true); }
+    } catch (error) { if (attempt === accessAttempt) toast('Não foi possível abrir o Excel: ' + error.message, true); }
   }
   function rawText(value) { return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? ''); }
   function renderImport() {
@@ -257,7 +279,8 @@
     $('#confirm-import').disabled = !scale || report.structuralError || !report.records.length || (report.errors.length > 0 && !$('#valid-only').checked) || (mode === 'replace' && !$('#replace-confirm').checked);
   }
   async function exportChart(key, format, button) {
-    const attempt = fixedAttempt;
+    if (!state) return;
+    const attempt = accessAttempt;
     button.disabled = true;
     let objectUrl;
     try {
@@ -271,18 +294,18 @@
       else {
         const image = new Image(); objectUrl = URL.createObjectURL(blob);
         await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('Falha ao converter o gráfico em imagem. Use a exportação SVG.')); image.src = objectUrl; });
-        if (attempt !== fixedAttempt) return;
+        if (attempt !== accessAttempt) return;
         const factor = Math.max(3, 3000 / image.width), canvas = document.createElement('canvas');
         canvas.width = Math.round(image.width * factor); canvas.height = Math.round(image.height * factor);
         if (canvas.height > 16000 || canvas.width * canvas.height > 45000000) throw new Error('O gráfico tem muitas linhas para PNG. Use SVG para preservar todas as doenças.');
         const context = canvas.getContext('2d'); context.fillStyle = C.THEMES[state.theme].card; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        if (attempt !== fixedAttempt) return;
+        if (attempt !== accessAttempt) return;
         if (!png) throw new Error('O navegador não gerou a imagem. Use SVG.');
         download(png, name + '.png');
       }
       toast(`Gráfico exportado em ${format.toUpperCase()}, com título, escala e fundo opaco.`);
-    } catch (error) { toast(error.message, true); }
+    } catch (error) { if (attempt === accessAttempt) toast(error.message, true); }
     finally { if (objectUrl) URL.revokeObjectURL(objectUrl); button.disabled = false; }
   }
   function handleNoteInput(input) {
@@ -460,26 +483,29 @@
   });
   $('#restore-btn').addEventListener('click', () => { $('.more-menu').open = false; $('#backup-file').value = ''; $('#backup-file').click(); });
   $('#backup-file').addEventListener('change', async event => {
-    const file = event.target.files[0]; if (!file) return;
+    const file = event.target.files[0]; if (!file || !state || fixedMode) return;
+    const attempt = accessAttempt;
     try {
       if (file.size > 20 * 1024 * 1024) throw new Error('Arquivo maior que 20 MB.');
       const restored = C.validateState(JSON.parse(await file.text()));
+      if (attempt !== accessAttempt) return;
       confirmAction('Restaurar backup', `Restaurar “${file.name}” com ${restored.genotypes.length} genótipos e ${restored.diseases.length} doenças? A sessão atual será substituída, incluindo notas, ordem e configurações.`, () => { state = restored; storageProtected = false; $('#matrix-search').value = ''; $('#radar-search').value = ''; changed(); toast('Backup restaurado com sucesso.'); });
-    } catch (error) { toast('Não foi possível restaurar: ' + error.message, true); }
+    } catch (error) { if (attempt === accessAttempt) toast('Não foi possível restaurar: ' + error.message, true); }
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closePickers(); });
-  $('#fixed-form').addEventListener('submit', unlockFixedList);
-  $('#fixed-lock').addEventListener('click', () => lockFixedList());
+  $('#fixed-form').addEventListener('submit', unlockAccess);
+  $('#fixed-lock').addEventListener('click', () => {
+    writeStorage();
+    lockAccess();
+  });
   window.addEventListener('pagehide', () => {
-    if (fixedMode) lockFixedList(false);
-    else writeStorage();
+    writeStorage();
+    lockAccess(false);
   });
   window.addEventListener('storage', event => {
-    if (!fixedMode && event.key === C.STORAGE_KEY) { storageProtected = true; $('#storage-warning').textContent = 'Esta base mudou em outra aba. Para evitar sobrescritas, o salvamento desta aba foi pausado. Exporte seu backup se necessário e recarregue para usar a versão mais recente.'; $('#storage-warning').hidden = false; $('#save-status').textContent = 'Salvamento pausado'; }
+    if (state && !fixedMode && event.key === C.STORAGE_KEY) { storageProtected = true; $('#storage-warning').textContent = 'Esta base mudou em outra aba. Para evitar sobrescritas, o salvamento desta aba foi pausado. Exporte seu backup se necessário e recarregue para usar a versão mais recente.'; $('#storage-warning').hidden = false; $('#save-status').textContent = 'Salvamento pausado'; }
   });
   if (fixedMode) {
-    $('#fixed-link').hidden = true;
-    $('#fixed-nav').hidden = false;
     ['template-btn', 'import-btn', 'export-excel-btn', 'diseases-btn', 'add-genotype-btn']
       .forEach(id => { $('#' + id).hidden = true; });
     $('.more-menu').hidden = true;
@@ -487,11 +513,13 @@
     $('.page-footer > span:last-child').textContent = 'Lista fixa para consulta.';
     $('.order-label').hidden = true;
     $('#matrix-scroll').setAttribute('aria-label', 'Matriz da lista fixa');
-    lockFixedList();
-    return;
+  } else {
+    $('#fixed-title').textContent = 'Base local de genótipos';
+    $('#fixed-submit').textContent = 'Abrir base local';
+    [$('#fixed-alt'), $('#fixed-view-link')].forEach(link => {
+      link.href = './';
+      link.textContent = 'Lista fixa';
+    });
   }
-  render();
-  if (startupError) { $('#storage-warning').textContent = startupError; $('#storage-warning').hidden = false; $('#save-status').textContent = 'Sessão não restaurada'; $('#save-status').classList.add('failed'); }
-  else writeStorage();
-  try { X.check(); } catch (error) { toast(error.message, true); }
+  lockAccess();
 })();
