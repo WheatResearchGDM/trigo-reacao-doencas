@@ -102,6 +102,10 @@ Os dados são salvos automaticamente em `localStorage`. O indicador de salvament
 
 ## Publicação no GitHub Pages
 
+A **Lista fixa com senha** abre uma base de consulta separada da base local. Somente o arquivo `lista-fixa.enc.json`, criptografado com AES-256-GCM, é publicado. A senha é usada no navegador para abrir a lista. Nomes, GIDs e notas da lista aberta ficam em memória até bloquear ou sair da página. Gráficos exportados enquanto a lista está aberta podem incluir os nomes.
+
+Para preparar uma lista, execute localmente `node scripts/preparar-lista-fixa.cjs PLANILHA.xlsx commercial SENHA.txt` (use `research` para a escala Pesquisa). Informe um caminho de senha fora do repositório. A ferramenta gera uma senha aleatória e o arquivo criptografado. Publique apenas o arquivo `lista-fixa.enc.json` e compartilhe a senha por um canal interno. Para gerar outra versão, prepare-a em uma cópia do repositório sem o arquivo criptografado existente. Uma senha nova protege a versão nova. Cópias antigas continuam acessíveis com a senha anterior.
+
 O projeto não precisa de build:
 
 1. Envie estes arquivos para a branch `main` do repositório.
@@ -117,7 +121,7 @@ node --test tests/core.test.cjs
 node server.cjs
 ```
 
-Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 33 testes de domínio/Excel. Para reproduzir também as 22 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
+Não é necessário instalar pacotes para rodar a aplicação, o servidor ou os 34 testes de domínio/Excel. Para reproduzir também as 23 verificações da interface em DOM simulado, execute `npm ci` e `npm run test:ui`. Happy DOM é uma dependência apenas de desenvolvimento; não é carregado pela aplicação. Veja `VERIFICACAO.md` para a cobertura e os limites de verificação desta entrega.
 
 | Arquivo | Responsabilidade |
 | --- | --- |

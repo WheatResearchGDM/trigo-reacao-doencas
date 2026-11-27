@@ -1,4 +1,5 @@
 const test = require('node:test');
+const FixedList = require('../fixed-list.js');
 const assert = require('node:assert/strict');
 const C = require('../core.js');
 const Charts = require('../charts.js');
@@ -275,6 +276,23 @@ test('ordem dos vértices começa no topo e não altera barras, matriz ou notas'
   assert.equal(Charts.bars(state, 'g0'), bars); assert.equal(JSON.stringify(state.genotypes), notes); assert.deepEqual(state.diseases.map(d => d.id), matrix);
   assert.deepEqual(C.validateState(JSON.parse(JSON.stringify(state))), state);
 });
+test('lista fixa exige a senha e rejeita conteúdo adulterado', async () => {
+  const state = C.createState();
+  state.genotypes[0].name = 'MATERIAL FICTÍCIO CRIPTOGRAFADO PARA TESTE';
+  state.genotypes[0].gid = '000190129';
+  const password = 'uma-senha-ficticia-utilizada-no-teste';
+  const payload = await FixedList.seal(state, password);
+  const serialized = JSON.stringify(payload);
+  assert.ok(!serialized.includes(state.genotypes[0].name));
+  assert.ok(!serialized.includes(state.genotypes[0].gid));
+  assert.ok(!serialized.includes(password));
+  assert.deepEqual(await FixedList.open(payload, password), state);
+  await assert.rejects(FixedList.open(payload, 'senha-errada'), /Senha incorreta/);
+  const ciphertext = Buffer.from(payload.ciphertext, 'base64');
+  ciphertext[0] ^= 1;
+  await assert.rejects(FixedList.open({ ...payload, ciphertext: ciphertext.toString('base64') }, password), /arquivo da lista inválido/);
+});
+
 test('ordem da matriz também preserva as duas ordens de gráficos', () => {
   const state = C.createState(), bars = [...state.barOrder], radar = [...state.radarOrder];
   C.moveDisease(state, 'd0', 1, 'matrix'); assert.equal(state.diseases[1].id, 'd0');

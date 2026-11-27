@@ -4,6 +4,7 @@ Thumbs.db
 *.log
 test-results/
 backups/
+*.xlsx
 .env
 .env.*
 !.env.example

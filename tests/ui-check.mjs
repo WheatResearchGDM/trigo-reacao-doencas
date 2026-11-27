@@ -9,14 +9,14 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const C = require(path.join(root, 'core.js'));
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<link\b[^>]*>/gi, '');
 const checks = [];
-function makeWindow(saved) {
-  const window = new Window({ url: 'http://localhost:4173', settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true } });
+function makeWindow(saved, query = '') {
+  const window = new Window({ url: 'http://localhost:4173/' + query, settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true } });
   window.document.write(html);
   window.HTMLElement.prototype.scrollIntoView = function () {};
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
   if (saved) window.localStorage.setItem(C.STORAGE_KEY, saved);
-  for (const file of ['vendor/fonts/montserrat.js', 'core.js', 'charts.js', 'excel.js', 'app.js']) window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
+  for (const file of ['vendor/fonts/montserrat.js', 'core.js', 'charts.js', 'excel.js', 'fixed-list.js', 'app.js']) window.eval(fs.readFileSync(path.join(root, file), 'utf8'));
   return window;
 }
 let w = makeWindow();
@@ -223,4 +223,48 @@ check('Desmarcar todos limpa a teia mesmo com busca ativa e preserva a seleção
   assert.ok(q('#radar-chart svg'));
 });
 await w.happyDOM.abort();
+{
+  const FixedList = require('../fixed-list.js');
+  const password = 'uma-senha-ficticia-utilizada-no-teste';
+  const fixture = C.createState();
+  fixture.genotypes[0].name = 'MATERIAL FICTÍCIO PROTEGIDO';
+  const envelope = await FixedList.seal(fixture, password);
+  const localData = JSON.stringify(C.createState());
+  w = makeWindow(localData, '?lista=fixa');
+  d = w.document;
+  w.fetch = async url => {
+    assert.equal(url, 'lista-fixa.enc.json');
+    return { ok: true, json: async () => envelope };
+  };
+  async function openList(value) {
+    fill('#fixed-password', value);
+    q('#fixed-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    for (let tries = 0; q('#fixed-submit').disabled && tries < 100; tries++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+  }
+  assert.equal(q('#app-content').hidden, true);
+  await openList('senha-errada');
+  assert.equal(q('#app-content').hidden, true);
+  assert.match(q('#fixed-error').textContent, /Senha incorreta/);
+  assert.ok(!d.body.innerHTML.includes(fixture.genotypes[0].name));
+  await openList(password);
+  assert.equal(q('#app-content').hidden, false);
+  assert.match(q('#matrix').textContent, /MATERIAL FICTÍCIO PROTEGIDO/);
+  assert.equal(q('.note-input').readOnly, true);
+  assert.equal(w.localStorage.getItem(C.STORAGE_KEY), localData);
+  click('#fixed-lock');
+  assert.equal(q('#app-content').hidden, true);
+  assert.equal(q('#fixed-password').value, '');
+  assert.ok(!d.body.innerHTML.includes(fixture.genotypes[0].name));
+  await openList(password);
+  assert.equal(q('#app-content').hidden, false);
+  w.dispatchEvent(new w.Event('pagehide'));
+  assert.equal(q('#app-content').hidden, true);
+  assert.ok(!d.body.innerHTML.includes(fixture.genotypes[0].name));
+  assert.equal(w.localStorage.getItem(C.STORAGE_KEY), localData);
+  await w.happyDOM.abort();
+  checks.push('lista fixa protegida com senha e sem persistência no navegador');
+  console.log('PASS ' + checks.at(-1));
+}
 console.log(JSON.stringify({ checks: checks.length, result: 'passed', engine: 'Happy DOM 20.8.4; simulated DOM, not visual browser QA' }));

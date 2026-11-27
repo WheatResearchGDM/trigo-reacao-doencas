@@ -7,14 +7,15 @@
   <meta name="color-scheme" content="light">
   <title>Reação a doenças · Wheat Research</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261126-4">
+  <link rel="stylesheet" href="styles.css?v=20261127-1">
   <link rel="preload" href="vendor/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script defer src="vendor/exceljs-4.4.0.min.js"></script>
   <script defer src="vendor/fonts/montserrat.js"></script>
   <script defer src="core.js?v=20261126-7"></script>
   <script defer src="charts.js?v=20261126-7"></script>
   <script defer src="excel.js?v=20261126-5"></script>
-  <script defer src="app.js?v=20261126-7"></script>
+  <script defer src="fixed-list.js?v=20261127-1"></script>
+  <script defer src="app.js?v=20261127-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#matrix-section">Ir para a matriz de notas</a>
@@ -23,7 +24,21 @@
     <div class="topbar-caption">MELHORAMENTO DE TRIGO <span class="separator">/</span> FENOTIPAGEM</div>
     <span id="save-status" class="save-status" role="status">Salvo neste navegador</span>
   </header>
-  <main>
+  <main id="fixed-access" hidden>
+    <section class="card fixed-list-entry" aria-labelledby="fixed-title">
+      <div class="card-heading"><h1 id="fixed-title">Lista fixa de genótipos</h1></div>
+      <form id="fixed-form" class="fixed-list-form">
+        <label for="fixed-password">Senha da lista</label>
+        <input id="fixed-password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="128" aria-describedby="fixed-error">
+        <p id="fixed-error" class="error-text" role="alert"></p>
+        <div class="action-group">
+          <button id="fixed-submit" class="button primary" type="submit">Abrir lista</button>
+          <a class="button subtle" href="./">Voltar à base local</a>
+        </div>
+      </form>
+    </section>
+  </main>
+  <main id="app-content">
     <p id="genotype-search-help" class="sr-only">Separe os nomes dos genótipos por vírgula.</p>
     <div id="storage-warning" class="alert danger" hidden></div>
     <section class="page-heading" aria-labelledby="page-title">
@@ -34,6 +49,13 @@
       <div class="scale-control"><span class="control-label">Escala das notas</span><div class="segmented" role="group" aria-label="Escala das notas"><button type="button" data-scale="commercial">Comercial</button><button type="button" data-scale="research">Pesquisa</button></div><span id="scale-direction" class="muted"></span></div>
       <div class="action-group"><button id="template-btn" class="button" type="button">Baixar template Excel</button><button id="import-btn" class="button primary" type="button"><span aria-hidden="true">＋</span> Importar Excel</button><button id="export-excel-btn" class="button" type="button">Exportar dados Excel</button><details class="more-menu"><summary class="button" aria-label="Mais opções de backup">Backup <span aria-hidden="true">⋮</span></summary><div class="menu-panel"><button id="backup-btn" type="button">Baixar backup JSON</button><button id="restore-btn" type="button">Restaurar backup JSON</button><button id="help-btn" type="button">Como usar</button></div></details></div>
     </section>
+    <div class="fixed-list-tools">
+      <a id="fixed-link" class="button" href="?lista=fixa">Lista fixa com senha</a>
+      <div id="fixed-nav" class="action-group" hidden>
+        <button id="fixed-lock" class="button" type="button">Bloquear lista</button>
+        <a class="button subtle" href="./">Voltar à base local</a>
+      </div>
+    </div>
     <div class="overview"><div class="overview-stats" id="stats"></div><span id="example-banner" class="example-badge">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span></div>
     <section class="card radar-card" aria-labelledby="radar-heading">
       <div class="card-heading"><div><p class="eyebrow">PERFIL DE RESISTÊNCIA</p><h2 id="radar-heading">Comparação de genótipos</h2></div><div class="action-group"><button class="button subtle" id="radar-config-btn">Ordenar vértices</button><button class="button export" data-export="radar" data-format="svg" title="Exportar radar em SVG">SVG</button><button class="button export" data-export="radar" data-format="png" title="Exportar radar em PNG de alta resolução">PNG</button></div></div>
@@ -66,7 +88,7 @@
   <dialog id="diseases-dialog" class="wide-dialog" aria-labelledby="diseases-title"><div class="dialog-heading"><div><p class="eyebrow">CONFIGURAÇÃO</p><h2 id="diseases-title">Doenças e eixos</h2></div><button class="icon-button" data-close aria-label="Fechar">×</button></div><p class="helper">Desativar oculta a doença e preserva suas notas. As alterações são salvas imediatamente.</p><div class="config-tabs" role="group" aria-label="Ordem a configurar"><button class="button" data-disease-tab="matrix">Matriz e Excel</button><button class="button" data-disease-tab="radar">Eixos do radar</button></div><p id="disease-tab-help" class="helper"></p><div id="disease-list"></div><form id="add-disease-form" class="inline-form"><label for="new-disease" class="sr-only">Nome da nova doença</label><input id="new-disease" placeholder="Nome da nova doença" maxlength="100" required><button class="button primary" type="submit">+ Adicionar doença</button></form><p id="disease-error" class="error-text" role="alert"></p><div class="dialog-actions"><button class="button primary" data-close>Concluir</button></div></dialog>
   <dialog id="import-dialog" class="wide-dialog" aria-labelledby="import-title"><div class="dialog-heading"><div><p class="eyebrow">IMPORTAÇÃO DE EXCEL</p><h2 id="import-title">Revise antes de importar</h2></div><button class="icon-button" data-close aria-label="Fechar">×</button></div><p id="import-file-name" class="helper"></p><p id="import-detected" class="alert"></p><div class="import-options"><div><label for="import-scale">Confirme a escala do arquivo</label><select id="import-scale"><option value="">Escolha a escala de origem…</option><option value="commercial">Comercial · 1 pior, 9 melhor</option><option value="research">Pesquisa · 1 melhor, 9 pior</option></select></div><div><label for="import-mode">Modo de importação</label><select id="import-mode"><option value="merge">Mesclar com a base atual</option><option value="replace">Substituir toda a base</option></select></div></div><label id="clear-empty-label" class="check-label"><input id="clear-empty" type="checkbox">Células vazias do arquivo apagam notas existentes</label><label id="replace-confirm-label" class="check-label danger-text" hidden><input id="replace-confirm" type="checkbox">Confirmo a substituição de todos os genótipos pelas linhas válidas deste arquivo</label><div id="import-report"></div><label id="valid-only-label" class="check-label" hidden><input id="valid-only" type="checkbox">Importar apenas os registros válidos; descartar explicitamente os registros com erro</label><div class="dialog-actions"><button class="button" id="choose-another-file">Escolher outro arquivo</button><button class="button" data-close>Cancelar</button><button class="button primary" id="confirm-import" disabled>Confirmar importação</button></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-heading"><h2 id="confirm-title">Confirmar ação</h2><button class="icon-button" data-close aria-label="Fechar">×</button></div><p id="confirm-message"></p><div class="dialog-actions"><button class="button" data-close>Cancelar</button><button id="confirm-action" class="button danger-button">Confirmar</button></div></dialog>
-  <dialog id="help-dialog" class="wide-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">Como usar</h2><button class="icon-button" data-close aria-label="Fechar">×</button></div><ol class="help-list"><li><strong>Cadastre seus materiais.</strong> Use “+ Incluir genótipo” e preencha notas inteiras de 1 a 9. Um campo vazio significa ausência de informação.</li><li><strong>Edite e organize.</strong> Tab avança entre campos; Enter segue para a próxima linha. Cole blocos de notas do Excel. As setas movem a linha inteira; com busca, trocam posições entre os resultados visíveis.</li><li><strong>Compare.</strong> Selecione até três genótipos no radar. Os gráficos de barras têm seletores independentes. Use “Escolher e ordenar doenças” nas barras e “Ordenar vértices” na teia.</li><li><strong>Troque a escala.</strong> Comercial 8 equivale a pesquisa 2: mesma resistência, mesma classe R e mesma cor. Na pesquisa, a barra e o raio mostram a nota convertida: menor é melhor.</li><li><strong>Importe Excel.</strong> Baixe o template, preencha a aba “Notas”, importe, confirme a escala de origem e revise os erros. Vazios preservam notas na mesclagem, salvo opção explícita.</li><li><strong>Exporte e preserve.</strong> Baixe dados em Excel, gráficos em PNG/SVG e backups completos em JSON. Excel transporta notas; JSON também transporta configurações e identificadores.</li></ol><p class="alert">Os três materiais iniciais são exemplos fictícios. As avaliações inseridas ficam neste navegador e não são enviadas ao GitHub. A hospedagem pública distribui somente a aplicação e os exemplos.</p><div class="dialog-actions"><button class="button primary" data-close>Entendi</button></div></dialog>
+  <dialog id="help-dialog" class="wide-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">Como usar</h2><button class="icon-button" data-close aria-label="Fechar">×</button></div><ol class="help-list"><li><strong>Cadastre seus materiais.</strong> Use “+ Incluir genótipo” e preencha notas inteiras de 1 a 9. Um campo vazio significa ausência de informação.</li><li><strong>Edite e organize.</strong> Tab avança entre campos; Enter segue para a próxima linha. Cole blocos de notas do Excel. As setas movem a linha inteira; com busca, trocam posições entre os resultados visíveis.</li><li><strong>Compare.</strong> Selecione até três genótipos no radar. Os gráficos de barras têm seletores independentes. Use “Escolher e ordenar doenças” nas barras e “Ordenar vértices” na teia.</li><li><strong>Troque a escala.</strong> Comercial 8 equivale a pesquisa 2: mesma resistência, mesma classe R e mesma cor. Na pesquisa, a barra e o raio mostram a nota convertida: menor é melhor.</li><li><strong>Importe Excel.</strong> Baixe o template, preencha a aba “Notas”, importe, confirme a escala de origem e revise os erros. Vazios preservam notas na mesclagem, salvo opção explícita.</li><li><strong>Exporte e preserve.</strong> Baixe dados em Excel, gráficos em PNG/SVG e backups completos em JSON. Excel transporta notas; JSON também transporta configurações e identificadores.</li></ol><p class="alert">Os três materiais iniciais são exemplos fictícios. As avaliações inseridas ficam neste navegador e não são enviadas ao GitHub. A lista fixa publicada é criptografada e abre com senha.</p><div class="dialog-actions"><button class="button primary" data-close>Entendi</button></div></dialog>
   <input id="excel-file" type="file" accept=".xlsx" hidden><input id="backup-file" type="file" accept=".json,application/json" hidden>
   <noscript><p>Ative o JavaScript do navegador para usar a aplicação.</p></noscript>
 </body>
